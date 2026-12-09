@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    name: macOS
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Swift build
+        uses: actions/cache@v4
+        with:
+          path: .build
+          key: swift-${{ runner.os }}-${{ hashFiles('Package.swift', 'Package.resolved') }}
+          restore-keys: swift-${{ runner.os }}-
+
+      - name: Tests
+        run: swift test
+
+      - name: Build the app
+        run: ./scripts/build-app.sh
+
+      - name: Signature is intact
+        run: codesign --verify --deep --strict "build/Whisper Turbo.app"
+
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Tests
+        run: dotnet test windows/WhisperTurbo.Windows.slnx -c Release
+
+      - name: Publish
+        run: >
+          dotnet publish windows/src/WhisperTurbo.App -c Release -r win-x64 --self-contained
+          -p:DebugType=none -p:DebugSymbols=false -o windows/dist/WhisperTurbo
+
+      - name: Self-test (recognition library, key hook, clipboard, microphone)
+        shell: pwsh
+        run: |
+          $data = Join-Path $env:RUNNER_TEMP 'whisperturbo-selftest'
+          New-Item -ItemType Directory -Force $data | Out-Null
+          $env:WHISPERTURBO_HOME = $data
+          $run = Start-Process -FilePath 'windows\dist\WhisperTurbo\WhisperTurbo.exe' -ArgumentList '--selftest' -Wait -PassThru
+          $report = Join-Path $data 'selftest.txt'
+          if (Test-Path $report) { Get-Content $report } else { Write-Host 'The self-test report was not created' }
+          if ($run.ExitCode -ne 0) { throw "The self-test exited with code $($run.ExitCode)" }
+
+      - name: Installer builds
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" windows\installer\WhisperTurbo.iss

@@ -1,0 +1,119 @@
+name: Release
+
+# To release: git tag v1.0.0 && git push origin v1.0.0
+# A manual run (Run workflow button) builds the same files but creates no release: download them from "Artifacts".
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    name: macOS
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version from the tag
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          if [[ ! "$VERSION" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then VERSION="0.0.0"; fi
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" Resources/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${GITHUB_RUN_NUMBER}" Resources/Info.plist
+
+      - name: Build the app and the disk image
+        run: ./scripts/build-dmg.sh --rebuild
+
+      - name: Archive
+        run: |
+          ditto -c -k --keepParent "build/Whisper Turbo.app" build/WhisperTurbo-macOS.zip
+          mv build/WhisperTurbo.dmg build/WhisperTurbo-macOS.dmg
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: |
+            build/WhisperTurbo-macOS.dmg
+            build/WhisperTurbo-macOS.zip
+          if-no-files-found: error
+
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Version from the tag
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME -replace '^v', ''
+          if ($version -notmatch '^\d+(\.\d+)*$') { $version = '0.0.0' }
+          "WT_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Tests
+        run: dotnet test windows/WhisperTurbo.Windows.slnx -c Release
+
+      - name: Publish
+        run: >
+          dotnet publish windows/src/WhisperTurbo.App -c Release -r win-x64 --self-contained
+          -p:Version=${{ env.WT_VERSION }} -p:DebugType=none -p:DebugSymbols=false -o windows/dist/WhisperTurbo
+
+      - name: Self-test
+        shell: pwsh
+        run: |
+          $data = Join-Path $env:RUNNER_TEMP 'whisperturbo-selftest'
+          New-Item -ItemType Directory -Force $data | Out-Null
+          $env:WHISPERTURBO_HOME = $data
+          $run = Start-Process -FilePath 'windows\dist\WhisperTurbo\WhisperTurbo.exe' -ArgumentList '--selftest' -Wait -PassThru
+          $report = Join-Path $data 'selftest.txt'
+          if (Test-Path $report) { Get-Content $report } else { Write-Host 'The self-test report was not created' }
+          if ($run.ExitCode -ne 0) { throw "The self-test exited with code $($run.ExitCode)" }
+
+      - name: Portable archive
+        shell: pwsh
+        run: Compress-Archive -Path windows\dist\WhisperTurbo -DestinationPath windows\dist\WhisperTurbo-Windows-portable.zip -CompressionLevel Optimal
+
+      - name: Installer
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" windows\installer\WhisperTurbo.iss
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            windows/dist/WhisperTurbo-Windows-Setup.exe
+            windows/dist/WhisperTurbo-Windows-portable.zip
+          if-no-files-found: error
+
+  release:
+    name: GitHub release
+    needs: [macos, windows]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: assets
+          merge-multiple: true
+
+      - name: Checksums
+        run: cd assets && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" assets/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Whisper Turbo ${GITHUB_REF_NAME#v}" \
+            --generate-notes \
+            --notes "**macOS:** download \`WhisperTurbo-macOS.dmg\` and drag the app to Applications. **Windows:** run \`WhisperTurbo-Windows-Setup.exe\` (or unpack \`WhisperTurbo-Windows-portable.zip\`). First launch and FAQ: [README](https://github.com/${GITHUB_REPOSITORY}#readme)."
