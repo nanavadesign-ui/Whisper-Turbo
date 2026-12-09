@@ -26,8 +26,8 @@ jobs:
 
       - name: Build app and DMG (ad-hoc signed)
         run: |
-          ./scripts/build-app.sh
-          ./scripts/build-dmg.sh
+          bash ./scripts/build-app.sh
+          bash ./scripts/build-dmg.sh
           mv build/WhisperTurbo.dmg build/Whisper-Turbo-macOS.dmg
 
       - uses: actions/upload-artifact@v4
