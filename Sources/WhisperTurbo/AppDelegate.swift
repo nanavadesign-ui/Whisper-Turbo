@@ -20,7 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var recordingMode: RecordingMode = .hold
     private var streamingActive = false
     private var recordingLimitTimer: Timer?
-    /// Запись остановлена по лимиту: текст не вставляем в чужое окно, а кладём в буфер обмена.
+    /// Recording stopped at the limit: the text is not inserted into another window but placed on the clipboard.
     private var deliverToClipboardOnly = false
     private var microphoneLost = false
     private var hotkeyRetryTimer: Timer?
@@ -30,7 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var animationTick: CGFloat = 0
     private var lastPermissions: (mic: Bool, keyboard: Bool, accessibility: Bool) = (false, false, false)
 
-    // MARK: - Жизненный цикл
+    // MARK: - Lifecycle
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppLog.prepare()
@@ -56,22 +56,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
         }
-        // Модель грузится заранее, чтобы первая диктовка не ждала.
+        // Load the model ahead of time so the first dictation does not wait.
         Task.detached(priority: .userInitiated) { [transcriber] in
             await transcriber.prepare()
         }
 
-        // При входе в систему приложение стартует тихо: без окна и значка в Dock, диктовка уже работает.
-        // Если не все доступы выданы, окно всё равно нужно — иначе пользователь не узнает, что чего-то не хватает.
+        // At login the app starts quietly: no window and no Dock icon, dictation already works.
+        // If not every permission is granted the window is still needed, otherwise the user would not learn what is missing.
         if Self.launchedAsLoginItem(), appState.allPermissionsGranted {
-            log("запуск при входе в систему — остаюсь в фоне")
+            log("started at login — staying in the background")
             AppPresence.hideFromDock()
         } else {
             windowController.show(tab: .dictation)
         }
     }
 
-    /// Систему просит запустить приложение как элемент входа (а не пользователь двойным щелчком).
+    /// The system asks to launch the app as a login item (not the user double-clicking it).
     private static func launchedAsLoginItem() -> Bool {
         guard let event = NSAppleEventManager.shared().currentAppleEvent else { return false }
         return event.eventID == AEEventID(kAEOpenApplication)
@@ -113,7 +113,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self else { return }
             if self.phase == .recording { self.cancelRecording() }
             self.hotkey.key = Settings.hotkey
-            log("клавиша диктовки: \(Settings.hotkey.rawValue)")
+            log("dictation key: \(Settings.hotkey.rawValue)")
             self.hud.show(.message(self.appState.l10n.hudHotkeyChanged), autoHideAfter: 2)
         }
         appState.onAppLanguageChanged = { [weak self] in
@@ -132,26 +132,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return true
     }
 
-    /// ⌘Q и Ctrl+Q не завершают приложение: окна закрываются, значок уходит из Dock, а диктовка и значок
-    /// в строке меню продолжают работать. Настоящий выход: ⌥⌘Q, «Выйти» в поповере и в меню значка.
-    /// Завершение от системы (выход из учётной записи, перезагрузка) идёт мимо этого и работает как раньше.
+    /// ⌘Q and Ctrl+Q do not quit the app: windows close, the Dock icon goes away, and dictation and the icon
+    /// in the menu bar keep working. A real quit is ⌥⌘Q, "Quit" in the popover and in the icon menu.
+    /// A system-initiated termination (logout, restart) bypasses this and works as before.
     private func goToBackground() {
         windowController.close()
         aboutController.close()
         AppPresence.hideFromDock()
 
         let connected = appState.hotkeyConnected
-        log("ушло в фон: окна закрыты, значок в Dock убран, клавиша \(connected ? "подключена" : "не подключена")")
+        log("went to the background: windows closed, Dock icon removed, key \(connected ? "connected" : "not connected")")
         if connected {
             hud.show(.message(appState.l10n.hudRunsInBackground), autoHideAfter: 2.5)
         } else {
             hud.show(.warning(appState.l10n.hudBackgroundNoKey), autoHideAfter: 3.5)
         }
 
-        // Для диагностики: после ухода в фон активным должно стать предыдущее приложение, не это.
+        // For diagnostics: after going to the background the previous app should become active, not this one.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
             let front = NSWorkspace.shared.frontmostApplication
-            log("в фоне: активно приложение \(front?.localizedName ?? "—")")
+            log("in the background: active app is \(front?.localizedName ?? "—")")
         }
     }
 
@@ -164,7 +164,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if recorder.isRecording { recorder.stop() }
     }
 
-    // MARK: - Настройка
+    // MARK: - Setup
 
     private func setupStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -173,13 +173,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menuPopover = MenuPopoverController(statusItem: statusItem, state: appState)
         refreshStatusItem()
 
-        // Иконка может не влезть в переполненную строку меню — тогда о программе напоминает только меню.
+        // The icon may not fit into an overfull menu bar; then only the app menu reminds of the app.
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
             guard let self else { return }
             if self.statusItem.button?.window == nil {
-                log("иконка не отображается: строка меню переполнена")
+                log("menu bar icon is not shown: the menu bar is full")
             } else {
-                log("иконка в строке меню на месте")
+                log("menu bar icon is in place")
             }
         }
     }
@@ -190,7 +190,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.appState.audioMeter.push(CGFloat(level))
             self.hud.pushLevel(level)
         }
-        // Микрофон пропал (отключили наушники, сменился вход): не теряем записанное, а сразу распознаём его.
+        // The microphone is gone (headphones unplugged, input changed): keep what was recorded and recognise it right away.
         recorder.onInterrupted = { [weak self] in
             guard let self, self.phase == .recording, !self.streamingActive else { return }
             self.microphoneLost = true
@@ -214,7 +214,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if !hotkeyAvailable {
                 hotkeyAvailable = true
                 appState.hotkeyConnected = true
-                log("клавиша диктовки подключена: \(Settings.hotkey.rawValue)")
+                log("dictation key connected: \(Settings.hotkey.rawValue)")
                 hud.show(.message(appState.l10n.hudHotkeyConnected), autoHideAfter: 2)
             }
             appState.refreshPermissions()
@@ -224,16 +224,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if hotkeyAvailable {
             hotkeyAvailable = false
             appState.hotkeyConnected = false
-            log("доступ к клавиатуре потерян")
+            log("keyboard access lost")
         }
         if notifyOnFailure {
             hud.show(.warning(appState.l10n.hudNeedInputMonitoring), autoHideAfter: 3)
-            log("нет доступа к клавиатуре (Input Monitoring) — ждём разрешения")
+            log("no keyboard access (Input Monitoring) — waiting for permission")
         }
         appState.refreshPermissions()
         refreshStatusItem()
 
-        // Разрешение можно выдать уже после запуска — пробуем переподключиться.
+        // The permission can be granted after launch: try to reconnect.
         guard hotkeyRetryTimer == nil else { return }
         hotkeyRetryTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] timer in
             Task { @MainActor in
@@ -247,7 +247,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     self.hotkeyAvailable = true
                     self.appState.hotkeyConnected = true
                     self.appState.refreshPermissions()
-                    log("клавиша диктовки подключена (разрешение выдано): \(Settings.hotkey.rawValue)")
+                    log("dictation key connected (permission granted): \(Settings.hotkey.rawValue)")
                     self.hud.show(.message(self.appState.l10n.hudHotkeyConnected), autoHideAfter: 2)
                     self.refreshStatusItem()
                 }
@@ -256,7 +256,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func checkPermissions() {
-        log("доступы — микрофон: \(AudioRecorder.hasPermission ? "да" : "нет"), клавиатура: \(HotkeyMonitor.hasPermission ? "да" : "нет"), универсальный доступ: \(HotkeyMonitor.hasAccessibility ? "да" : "нет")")
+        log("permissions — microphone: \(AudioRecorder.hasPermission ? "yes" : "no"), keyboard: \(HotkeyMonitor.hasPermission ? "yes" : "no"), accessibility: \(HotkeyMonitor.hasAccessibility ? "yes" : "no")")
         appState.refreshPermissions()
 
         if !AudioRecorder.hasPermission {
@@ -275,7 +275,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         watchPermissions()
     }
 
-    /// Доступы выдают вручную в Системных настройках — замечаем это без перезапуска.
+    /// Permissions are granted by hand in System Settings: notice that without a restart.
     private func watchPermissions() {
         guard permissionsTimer == nil else { return }
         lastPermissions = (AudioRecorder.hasPermission, HotkeyMonitor.hasPermission, HotkeyMonitor.hasAccessibility)
@@ -289,12 +289,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if current == self.lastPermissions { return }
                 self.lastPermissions = current
                 self.appState.refreshPermissions()
-                log("доступы изменились — микрофон: \(current.0 ? "да" : "нет"), клавиатура: \(current.1 ? "да" : "нет"), универсальный доступ: \(current.2 ? "да" : "нет")")
+                log("permissions changed — microphone: \(current.0 ? "yes" : "no"), keyboard: \(current.1 ? "yes" : "no"), accessibility: \(current.2 ? "yes" : "no")")
 
                 if current.0, current.1, current.2 {
                     timer.invalidate()
                     self.permissionsTimer = nil
-                    log("все доступы выданы")
+                    log("all permissions granted")
                     self.hud.show(.message(self.appState.l10n.hudAllPermissionsGranted), autoHideAfter: 4)
                 }
                 self.refreshStatusItem()
@@ -302,14 +302,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// После сна и смены пользователя система нередко гасит перехват клавиши — собираем его заново.
+    /// After sleep and a user switch the system often disables the key tap: rebuild it.
     private func watchSystemWake() {
         let center = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.didWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification] {
             center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 Task { @MainActor in
                     self?.reconnectAfterWake()
-                    // Система ещё приходит в себя — повторяем через пару секунд (операция безопасна).
+                    // The system is still coming to; retry in a couple of seconds (the operation is safe).
                     try? await Task.sleep(nanoseconds: 3_000_000_000)
                     self?.reconnectAfterWake()
                 }
@@ -319,7 +319,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func reconnectAfterWake() {
         guard phase == .idle else { return }
-        log("после сна или смены пользователя — переподключаю клавишу диктовки")
+        log("after sleep or a user switch — reconnecting the dictation key")
         installHotkey(notifyOnFailure: false)
     }
 
@@ -331,12 +331,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSWorkspace.shared.open(url)
     }
 
-    /// Перезапуск без двух значков в Dock: сначала закрываем этот процесс, а отдельная короткая
-    /// команда ждёт его выхода и только потом открывает приложение заново.
+    /// Restart without two Dock icons: first close this process, while a separate short
+    /// command waits for it to exit and only then opens the app again.
     private func relaunch() {
         let bundleURL = Bundle.main.bundleURL
         guard bundleURL.pathExtension == "app" else {
-            log("перезапуск доступен только из .app")
+            log("restart is only available from the .app")
             return
         }
 
@@ -347,8 +347,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         do {
             try helper.run()
         } catch {
-            // Запасной путь: запустить копию заранее (на секунду будет два значка, зато приложение не пропадёт).
-            log("перезапуск через помощника не удался: \(error.localizedDescription)")
+            // Fallback: launch a copy in advance (two icons for a second, but the app will not vanish).
+            log("restart through the helper failed: \(error.localizedDescription)")
             let configuration = NSWorkspace.OpenConfiguration()
             configuration.createsNewApplicationInstance = true
             NSWorkspace.shared.openApplication(at: bundleURL, configuration: configuration) { _, _ in
@@ -359,7 +359,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.terminate(nil)
     }
 
-    // MARK: - Запись
+    // MARK: - Recording
 
     private func toggleDictationFromUI() {
         switch phase {
@@ -386,7 +386,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func handleRelease(_ duration: TimeInterval) {
         guard phase == .recording, recordingMode == .hold else { return }
         if duration < Settings.tapThreshold {
-            // Короткий тап — запись продолжается до следующего нажатия.
+            // A short tap: recording continues until the next press.
             recordingMode = .toggle
             appState.phase = .recording(.toggle)
             hud.show(.recording(isToggleMode: true))
@@ -399,7 +399,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard phase == .idle else { return }
 
         guard AudioRecorder.hasPermission else {
-            log("нет доступа к микрофону")
+            log("no microphone access")
             Task {
                 if await AudioRecorder.requestPermission() {
                     appState.refreshPermissions()
@@ -419,7 +419,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         deliverToClipboardOnly = false
 
         if streamingActive {
-            // Стример сам владеет микрофоном и показывает черновик по мере речи.
+            // The streamer owns the microphone itself and shows a draft as you speak.
             transcriber.startStreaming(
                 language: language,
                 onPartial: { [weak self] text in
@@ -448,7 +448,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         recordingMode = mode
         appState.phase = .recording(mode == .hold ? .hold : .toggle)
         appState.recordingStartedAt = Date()
-        log("запись \(mode == .hold ? "удержание" : "до нажатия")")
+        log("recording \(mode == .hold ? "hold" : "until next press")")
         hud.show(.recording(isToggleMode: mode == .toggle))
         refreshStatusItem()
         playSound("Tink")
@@ -460,7 +460,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         recordingLimitTimer = Timer.scheduledTimer(withTimeInterval: Settings.maxRecordingSeconds, repeats: false) { [weak self] _ in
             Task { @MainActor in
                 guard let self, self.phase == .recording else { return }
-                log("достигнут предел записи (\(Int(Settings.maxRecordingSeconds)) с) — останавливаю")
+                log("recording limit reached (\(Int(Settings.maxRecordingSeconds)) s) — stopping")
                 self.deliverToClipboardOnly = true
                 self.finishRecording()
             }
@@ -513,7 +513,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let samples = streamCapture?.samples ?? recorder.stop()
             streamingActive = false
 
-            // В режиме «тап-тап» клавиша диктовки ещё зажата: ждём отпускания, иначе вставка уйдёт с лишним модификатором.
+            // In tap-tap mode the dictation key is still down: wait for release, otherwise the insertion goes out with an extra modifier.
             await waitForModifierRelease()
 
             do {
@@ -565,18 +565,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
 
                 let elapsed = Date().timeIntervalSince(started)
-                // Сколько пользователь реально ждал: от отпускания клавиши до готового текста.
+                // How long the user actually waited: from key release to finished text.
                 let waited = Date().timeIntervalSince(releasedAt)
                 var text = Audio.clean(result.text)
                 if Settings.smartPunctuation {
                     text = Punctuation.improve(text, language: result.usedLanguage)
                 }
-                log("распознано\(usedFastPath ? " (стрим-хвост)" : "") за \(String(format: "%.2f", elapsed)) с, ожидание \(String(format: "%.2f", waited)) с (аудио \(String(format: "%.1f", audioSeconds)) с, язык \(result.usedLanguage)\(result.confidence == 0 ? ", запасной" : "")), \(text.count) симв.")
+                log("transcribed\(usedFastPath ? " (stream tail)" : "") in \(String(format: "%.2f", elapsed)) s, waited \(String(format: "%.2f", waited)) s (audio \(String(format: "%.1f", audioSeconds)) s, language \(result.usedLanguage)\(result.confidence == 0 ? ", fallback" : "")), \(text.count) chars")
 
                 if text.isEmpty {
                     hud.show(.message(appState.l10n.hudDidNotCatch), autoHideAfter: 1.2)
                 } else {
-                    // Сначала в историю (на диск), потом в поле: если вставка не удастся, текст не пропадёт.
+                    // History first (to disk), then the field: if insertion fails, the text is not lost.
                     appState.recordTranscription(RecentTranscription(
                         text: text,
                         language: result.usedLanguage,
@@ -587,12 +587,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     if clipboardOnly {
                         appState.onCopyText(text)
                         hud.show(.warning(appState.l10n.hudRecordingLimit), autoHideAfter: 4)
-                        log("запись остановлена по лимиту — \(text.count) символов в буфере обмена")
+                        log("recording stopped at the limit — \(text.count) characters on the clipboard")
                     } else if deliver(text) {
-                        log("вставлено \(text.count) символов")
+                        log("inserted \(text.count) characters")
                         hud.show(.inserted(String(text.prefix(80))), autoHideAfter: 1.2)
                     } else {
-                        log("вставка невозможна — текст скопирован в буфер обмена")
+                        log("insertion impossible — text copied to the clipboard")
                     }
                 }
             } catch {
@@ -606,8 +606,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Вставляет текст в активное поле. Если вставка невозможна (защищённое поле пароля),
-    /// кладёт текст в буфер обмена и говорит об этом в плашке.
+    /// Inserts text into the active field. If insertion is impossible (a protected password field),
+    /// puts the text on the clipboard and says so in the bar.
     @discardableResult
     private func deliver(_ text: String) -> Bool {
         let payload = Settings.appendSpace ? text + " " : text
@@ -624,7 +624,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    // MARK: - Строка состояния и мелочи
+    // MARK: - Status line and small things
 
     private func refreshStatusItem() {
         guard let button = statusItem?.button else { return }

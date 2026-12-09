@@ -1,5 +1,6 @@
 #!/bin/bash
 # Builds Whisper Turbo.app and packs the installer build/WhisperTurbo.dmg.
+# WT_DMG_PLAIN=1 skips the Finder window layout (the image works, just without the background).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -27,7 +28,7 @@ if [ -f "${BG_SRC}" ]; then
     cp "${BG_SRC}" "${STAGING}/.background/dmg-background.png"
 fi
 
-echo "==> Creating temporary image"
+echo "==> Creating the temporary image"
 hdiutil create \
     -volname "${APP_NAME}" \
     -srcfolder "${STAGING}" \
@@ -36,9 +37,10 @@ hdiutil create \
     "${DMG_TEMP}" >/dev/null
 
 if hdiutil attach -readwrite -noverify -noautoopen "${DMG_TEMP}" >/dev/null 2>&1; then
-    # Finder window layout needs a GUI session; skip it on CI.
-    if [ -z "${CI:-}" ] && command -v osascript >/dev/null 2>&1; then
-        osascript <<EOF || echo "==> Finder not available, skipping window layout"
+    # Finder lays out the window (background, icon positions). On a machine without a screen or without access
+    # it can hang, so wait at most a minute; without the layout the image still works.
+    if command -v osascript >/dev/null 2>&1 && [ "${WT_DMG_PLAIN:-0}" != "1" ]; then
+        osascript <<APPLESCRIPT &
 tell application "Finder"
     tell disk "${APP_NAME}"
         open
@@ -60,13 +62,18 @@ tell application "Finder"
         delay 1
     end tell
 end tell
-EOF
+APPLESCRIPT
+        OSA_PID=$!
+        ( sleep 60; kill "${OSA_PID}" 2>/dev/null || true ) &
+        WATCHDOG_PID=$!
+        wait "${OSA_PID}" 2>/dev/null || echo "==> Finder unavailable, window layout skipped"
+        kill "${WATCHDOG_PID}" 2>/dev/null || true
     fi
     sync
     hdiutil detach "${MOUNT_POINT}" -quiet || hdiutil detach "${MOUNT_POINT}" -force -quiet || true
 fi
 
-echo "==> Compressing final DMG"
+echo "==> Compressing the final DMG"
 hdiutil convert "${DMG_TEMP}" -format UDZO -imagekey zlib-level=9 -o "${DMG_FINAL}" >/dev/null
 rm -rf "${STAGING}" "${DMG_TEMP}"
 

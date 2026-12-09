@@ -1,7 +1,7 @@
 import XCTest
 @testable import WhisperTurbo
 
-/// Чистые функции обработки текста и звука: быстрые тесты без микрофона и модели.
+/// Pure text and audio processing functions: fast tests without a microphone or a model.
 final class TextProcessingTests: XCTestCase {
 
     // MARK: Punctuation.improve
@@ -29,6 +29,23 @@ final class TextProcessingTests: XCTestCase {
 
     func testClosingQuoteStaysAfterTheMark() {
         XCTAssertEqual(Punctuation.improve("он сказал «привет»", language: "ru"), "Он сказал «привет».")
+    }
+
+    func testQuestionAtTheStartDoesNotTurnTheLastSentenceIntoAQuestion() {
+        XCTAssertEqual(
+            Punctuation.improve("Can we move the review to Thursday? I will send the notes before.", language: "en"),
+            "Can we move the review to Thursday? I will send the notes before.")
+        XCTAssertEqual(
+            Punctuation.improve("Привет, как дела? Напиши мне, когда будешь свободен", language: "ru"),
+            "Привет, как дела? Напиши мне, когда будешь свободен.")
+        // The last phrase is itself a question: the mark is added.
+        XCTAssertEqual(
+            Punctuation.improve("Я пришёл. Где ты", language: "ru"),
+            "Я пришёл. Где ты?")
+    }
+
+    func testDecimalPointDoesNotSplitTheSentence() {
+        XCTAssertEqual(Punctuation.improve("сколько стоит 3.5 килограмма", language: "ru"), "Сколько стоит 3.5 килограмма?")
     }
 
     func testEmptyAndWhitespaceStayEmpty() {
@@ -86,7 +103,7 @@ final class TextProcessingTests: XCTestCase {
     }
 
     func testTrimSilenceKeepsVoiceWithPaddingAndCutsTheRest() {
-        // 1 с тишины, 0,5 с голоса, 1 с тишины.
+        // 1 s of silence, 0.5 s of voice, 1 s of silence.
         var samples = [Float](repeating: 0, count: 16_000)
         samples += (0..<8_000).map { 0.2 * sin(Float($0) * 0.1) }
         samples += [Float](repeating: 0, count: 16_000)
@@ -94,11 +111,11 @@ final class TextProcessingTests: XCTestCase {
         let trimmed = Audio.trimSilence(samples)
         XCTAssertLessThan(trimmed.count, samples.count / 2)
         XCTAssertGreaterThanOrEqual(trimmed.count, 8_000)
-        // Запас по краям — не больше 150 мс (2400) + одно окно (320) с каждой стороны.
+        // Margin at the edges is at most 150 ms (2400) + one window (320) on each side.
         XCTAssertLessThanOrEqual(trimmed.count, 8_000 + 2 * (2_400 + 320))
     }
 
-    // MARK: Автоязык
+    // MARK: Auto language
 
     func testAutoLanguageAcceptsDetectedFromAllowed() {
         XCTAssertEqual(AutoLanguage.decide(detected: "en", allowed: ["ru", "en"], remembered: "ru"), .accept("en"))
@@ -117,11 +134,11 @@ final class TextProcessingTests: XCTestCase {
         XCTAssertEqual(Settings.normalizedAutoLanguages(nil), Settings.allLanguageCodes)
         XCTAssertEqual(Settings.normalizedAutoLanguages([]), Settings.allLanguageCodes)
         XCTAssertEqual(Settings.normalizedAutoLanguages(["zz"]), Settings.allLanguageCodes)
-        // Порядок канонический, неизвестное отбрасывается.
+        // The order is canonical, unknown codes are dropped.
         XCTAssertEqual(Settings.normalizedAutoLanguages(["uk", "zz", "en"]), ["en", "uk"])
     }
 
-    // MARK: Скорость и плавность (AudioMeter и стрим-хвост)
+    // MARK: Speed and smoothness (AudioMeter and the stream tail)
 
     @MainActor
     func testAudioMeterSmoothsAndHonorsStaticMode() {

@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-// MARK: - Цвета бренда Whisper Turbo
+// MARK: - Whisper Turbo brand colours
 
 extension NSColor {
     convenience init(hex: UInt32, alpha: CGFloat = 1) {
@@ -21,9 +21,9 @@ extension Color {
     }
 }
 
-/// Палитра бренда: один сплошной акцент для UI-контролов + фирменные цвета знака «голос → курсор».
+/// Brand palette: one solid accent for UI controls + the signature colours of the "voice → cursor" mark.
 enum BrandPalette {
-    // Цвета фирменной иконки и живой волны (используются только внутри знака и HUD-волны)
+    // Colours of the signature icon and the live waveform (used only inside the mark and the HUD wave)
     static let darkBgTop = Color(hex: 0x2A1A5C)
     static let darkBgBottom = Color(hex: 0x0B0620)
     static let darkWaveStart = Color(hex: 0x8F6BFF)
@@ -49,16 +49,16 @@ enum BrandPalette {
         LinearGradient(colors: [darkBgTop, darkBgBottom], startPoint: .top, endPoint: .bottom)
     }
 
-    // MARK: UI-токены
-    // Один акцент, нейтральные поверхности, тонкие линии. Контраст проверен по WCAG:
-    // белый на `fill` ≥ 4.5:1 в обеих темах, `accent` как текст ≥ 4.5:1 на поверхностях окна.
+    // MARK: UI tokens
+    // One accent, neutral surfaces, thin lines. Contrast checked against WCAG:
+    // white on `fill` ≥ 4.5:1 in both themes, `accent` as text ≥ 4.5:1 on window surfaces.
 
-    /// Акцент для текста, подчёркиваний и выделения.
+    /// Accent for text, underlines and highlights.
     static func accent(for scheme: ColorScheme) -> Color {
         scheme == .dark ? Color(hex: 0xA48BFF) : Color(hex: 0x5B2BE8)
     }
 
-    /// Заливка главной кнопки и включённого тумблера (белый текст поверх).
+    /// Fill of the primary button and of an enabled switch (white text on top).
     static func fill(for scheme: ColorScheme) -> Color {
         scheme == .dark ? Color(hex: 0x7650F5) : Color(hex: 0x6C3BFF)
     }
@@ -67,7 +67,7 @@ enum BrandPalette {
         scheme == .dark ? Color(hex: 0xFF453A) : Color(hex: 0xE5484D)
     }
 
-    /// Заливка красной кнопки «Остановить» (белый текст поверх ≥ 4.5:1).
+    /// Fill of the red "Stop" button (white text on top ≥ 4.5:1).
     static func destructiveFill(for scheme: ColorScheme) -> Color {
         scheme == .dark ? Color(hex: 0xD2352C) : Color(hex: 0xD13438)
     }
@@ -84,7 +84,7 @@ enum BrandPalette {
         scheme == .dark ? darkCaret : lightCaretText
     }
 
-    /// Карточка: в тёмной теме — осветление поверхности, в светлой — белая плашка на сером фоне.
+    /// Card: in the dark theme a lightened surface, in the light theme a white panel on a grey background.
     static func cardFill(for scheme: ColorScheme) -> Color {
         scheme == .dark ? Color.white.opacity(0.055) : Color.white.opacity(0.72)
     }
@@ -99,12 +99,12 @@ enum BrandPalette {
         scheme == .dark ? Color.white.opacity(0.18) : Color.black.opacity(0.18)
     }
 
-    /// Утопленная дорожка: сегменты, поле живого текста, пустые шаги.
+    /// Recessed track: segments, the live text field, empty steps.
     static func trackFill(for scheme: ColorScheme) -> Color {
         scheme == .dark ? Color.white.opacity(0.07) : Color.black.opacity(0.06)
     }
 
-    /// Приподнятая поверхность: выбранный сегмент (`subtle: false`) и вторичные кнопки (`subtle: true`).
+    /// Raised surface: the selected segment (`subtle: false`) and secondary buttons (`subtle: true`).
     static func raisedFill(for scheme: ColorScheme, subtle: Bool = false) -> Color {
         switch (scheme == .dark, subtle) {
         case (true, false): return Color.white.opacity(0.16)
@@ -135,7 +135,7 @@ enum BrandPalette {
     }
 }
 
-// MARK: - Векторная геометрия знака (10.2° турбо-наклон)
+// MARK: - Vector geometry of the mark (10.2° turbo slant)
 
 enum BrandGeometry {
     enum OpticalSize {
@@ -248,9 +248,9 @@ enum BrandGeometry {
         return [stem, topSerif, bottomSerif]
     }
 
-    /// Строит векторные пути в 1024×1024 top-down координатах.
-    /// Базовая геометрия, центровка и курсор кэшируются один раз на оптический размер; при масштабах (1, 1, 1)
-    /// возвращаются готовые пути без аллокаций.
+    /// Builds vector paths in 1024×1024 top-down coordinates.
+    /// The base geometry, centring and caret are cached once per optical size; at scale (1, 1, 1)
+    /// ready-made paths are returned without allocations.
     static func markPaths(
         opticalSize: OpticalSize,
         barScales: (CGFloat, CGFloat, CGFloat) = (1, 1, 1)
@@ -338,8 +338,8 @@ enum BrandGeometry {
     }
 }
 
-/// Измеритель уровня микрофона вне `@Published`: читается покадрово из `TimelineView`,
-/// чтобы буферы звука 40–50 Гц не перестраивали целиком дерево окна и поповера.
+/// Microphone level meter outside `@Published`: read frame by frame from a `TimelineView`,
+/// so 40–50 Hz audio buffers do not rebuild the whole window and popover tree.
 @MainActor
 final class AudioMeter {
     private var targetLevel: CGFloat = 0
@@ -366,7 +366,7 @@ final class AudioMeter {
         displayLevel = 0
     }
 
-    /// Быстрый подъём, плавный спад — как в HUDModel.
+    /// Fast rise, smooth decay, as in HUDModel.
     func sample() -> CGFloat {
         if let staticLevel { return staticLevel }
         let rate: CGFloat = targetLevel > displayLevel ? 0.5 : 0.14
@@ -380,7 +380,7 @@ final class AudioMeter {
     }
 }
 
-/// Загрузчик фирменной графики из `Resources/Art/` с кэшированием и фолбэком для `swift run` / `--render-ui`.
+/// Loader of the signature artwork from `Resources/Art/` with caching and a fallback for `swift run` / `--render-ui`.
 @MainActor
 enum BrandAssets {
     private static var cache: [String: NSImage] = [:]
@@ -422,7 +422,7 @@ enum BrandAssets {
     }
 }
 
-// MARK: - AppKit рендеринг для строки меню и иконки приложения
+// MARK: - AppKit rendering for the menu bar and the app icon
 
 enum BrandRenderer {
     enum StatusVisual {
@@ -562,7 +562,7 @@ enum BrandRenderer {
     }
 }
 
-// MARK: - SwiftUI компоненты бренда
+// MARK: - SwiftUI brand components
 
 struct BrandMarkView: View {
     @Environment(\.colorScheme) private var colorScheme
@@ -597,7 +597,7 @@ struct BrandMarkView: View {
     }
 }
 
-/// Общая «физика» живого знака: столбики дышат от уровня микрофона, курсор мигает при обработке.
+/// Shared "physics" of the live mark: the bars breathe with the microphone level, the caret blinks while processing.
 enum BrandMotion {
     static func scales(level: CGFloat?, isProcessing: Bool, at date: Date) -> (CGFloat, CGFloat, CGFloat) {
         let t = date.timeIntervalSinceReferenceDate
@@ -620,13 +620,13 @@ enum BrandMotion {
         0.45 + 0.55 * (0.5 + 0.5 * sin(date.timeIntervalSinceReferenceDate * 5.2))
     }
 
-    /// Курсор в покое мигает как настоящий текстовый: 0.55 с свет, 0.55 с полутень.
+    /// An idle caret blinks like a real text caret: 0.55 s light, 0.55 s half-shade.
     static func idleCaretOpacity(at date: Date) -> CGFloat {
         Int(date.timeIntervalSinceReferenceDate / 0.55) % 2 == 0 ? 1 : 0.2
     }
 }
 
-/// Иконка приложения (стеклянный рендер в покое или живой векторный знак в активности).
+/// App icon (a glass render at rest or the live vector mark while active).
 struct BrandAppIconView: View {
     var size: CGFloat = 36
     var audioLevel: CGFloat? = nil
@@ -693,8 +693,8 @@ struct BrandAppIconView: View {
     }
 }
 
-/// Знак без «квадрата»: на сцене окна он и есть индикатор — столбики следуют за голосом,
-/// в покое мигает курсор, при распознавании знак «дышит».
+/// The mark without a "square": on the window scene it is the indicator itself: bars follow the voice,
+/// the caret blinks at rest, and the mark "breathes" while recognising.
 struct BrandLiveMarkView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -720,7 +720,7 @@ struct BrandLiveMarkView: View {
     }
 }
 
-/// Простой заголовок приложения без декоративных градиентов.
+/// A plain app title without decorative gradients.
 struct BrandWordmarkView: View {
     var size: CGFloat = 15
     var forceDark: Bool = false
@@ -734,7 +734,7 @@ struct BrandWordmarkView: View {
     }
 }
 
-// MARK: - Вспомогательные компоненты глубины (таймер и строка недавних)
+// MARK: - Helper depth components (timer and recent line)
 
 func formatElapsedTime(_ interval: TimeInterval) -> String {
     let totalSeconds = max(0, Int(interval))

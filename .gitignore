@@ -1,5 +1,20 @@
-
-*.xcuserstate
+# macOS / Xcode
 .DS_Store
+*.xcuserstate
 .build/
 build/
+
+# .NET (Windows version)
+bin/
+obj/
+.vs/
+*.user
+windows/dist/
+
+# Recognition models are downloaded on first launch and never committed
+*.bin
+*.mlmodelc/
+*.part
+
+# Local app data and check reports
+selftest.txt

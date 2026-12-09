@@ -30,7 +30,7 @@ if [ -d "Resources/Art" ]; then
     cp Resources/Art/*.png "${APP}/Contents/Resources/Art/"
 fi
 
-# SwiftPM dependency resource bundles (if any) must sit next to the binary.
+# Resource bundles of SwiftPM dependencies (if any) must sit next to the binary.
 for bundle in "${BUILD_DIR}"/*.bundle; do
     [ -e "$bundle" ] || continue
     cp -R "$bundle" "${APP}/Contents/Resources/"
@@ -42,10 +42,10 @@ for dylib in "${BUILD_DIR}"/*.dylib; do
     cp "$dylib" "${APP}/Contents/Frameworks/"
 done
 
-# Stable signature: macOS keeps granted permissions across rebuilds.
+# A stable signature keeps the permissions macOS granted across rebuilds.
 IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null | sed -n 's/.*"\(.*\)".*/\1/p' | head -1)"
 if [ -z "${IDENTITY}" ]; then
-    echo "==> No certificate found, signing ad-hoc (permissions must be granted again after each build)"
+    echo "==> No certificate found, signing ad hoc (permissions must be granted again after every build)"
     IDENTITY="-"
 fi
 

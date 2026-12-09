@@ -1,7 +1,7 @@
 import AVFoundation
 import Foundation
 
-/// Запись с микрофона сразу в 16 кГц моно Float32 — формат, который ждёт Whisper.
+/// Microphone capture straight to 16 kHz mono Float32, the format Whisper expects.
 final class AudioRecorder {
     enum RecorderError: LocalizedError {
         case noInputDevice
@@ -9,13 +9,13 @@ final class AudioRecorder {
 
         var errorDescription: String? {
             switch self {
-            case .noInputDevice: return "Микрофон не найден"
+            case .noInputDevice: return "No microphone found"
             case .engineFailed(let message): return message
             }
         }
     }
 
-    /// Новый движок на каждую запись: так он всегда видит текущий микрофон (наушники, Bluetooth, смена устройства).
+    /// A new engine for every recording: it always sees the current microphone (headphones, Bluetooth, device switch).
     private var engine = AVAudioEngine()
     private let targetFormat = AVAudioFormat(
         commonFormat: .pcmFormatFloat32,
@@ -32,9 +32,9 @@ final class AudioRecorder {
     private var configurationObserver: NSObjectProtocol?
 
     private(set) var isRecording = false
-    /// Уровень сигнала 0...1, приходит на главный поток.
+    /// Signal level 0...1, delivered on the main thread.
     var onLevel: ((Float) -> Void)?
-    /// Микрофон пропал посреди записи и вернуть его не вышло. Накопленное остаётся — его отдаст `stop()`.
+    /// The microphone vanished mid-recording and could not be recovered. What was captured stays and is returned by `stop()`.
     var onInterrupted: (() -> Void)?
 
     static func requestPermission() async -> Bool {
@@ -73,7 +73,7 @@ final class AudioRecorder {
         }
         isRecording = true
 
-        // Смена устройства ввода или формата останавливает движок — подхватываем и продолжаем запись.
+        // A change of input device or format stops the engine: pick it up and keep recording.
         configurationObserver = NotificationCenter.default.addObserver(
             forName: .AVAudioEngineConfigurationChange,
             object: fresh,
@@ -83,7 +83,7 @@ final class AudioRecorder {
         }
     }
 
-    /// Останавливает запись и отдаёт накопленные сэмплы 16 кГц.
+    /// Stops recording and returns the accumulated 16 kHz samples.
     @discardableResult
     func stop() -> [Float] {
         guard isRecording else { return [] }
@@ -103,7 +103,7 @@ final class AudioRecorder {
         return samples
     }
 
-    /// Ставит тап на вход и переиспользует конвертер, если формат железа не изменился.
+    /// Installs the tap on the input and reuses the converter if the hardware format did not change.
     private func attachTap(to engine: AVAudioEngine) throws {
         let input = engine.inputNode
         let hardwareFormat = input.inputFormat(forBus: 0)
@@ -116,7 +116,7 @@ final class AudioRecorder {
                 existing.reset()
             } else {
                 guard let created = AVAudioConverter(from: hardwareFormat, to: targetFormat) else {
-                    throw RecorderError.engineFailed("Не удалось создать конвертер формата")
+                    throw RecorderError.engineFailed("Could not create the format converter")
                 }
                 converter = created
                 cachedConverterFormat = hardwareFormat
@@ -138,9 +138,9 @@ final class AudioRecorder {
         do {
             try attachTap(to: current)
             try current.start()
-            log("микрофон сменился во время записи — запись продолжена")
+            log("microphone changed during recording — recording continued")
         } catch {
-            log("микрофон пропал во время записи: \(error.localizedDescription)")
+            log("microphone lost during recording: \(error.localizedDescription)")
             current.inputNode.removeTap(onBus: 0)
             resetConverterState()
             onInterrupted?()
@@ -227,10 +227,10 @@ final class AudioRecorder {
 }
 
 enum Audio {
-    /// Срезает тишину по краям: убирает ложные галлюцинации на тихих хвостах и ускоряет распознавание.
+    /// Trims silence at both ends: removes phantom hallucinations on quiet tails and speeds up recognition.
     static func trimSilence(_ samples: [Float], threshold: Float = 0.004) -> [Float] {
         guard !samples.isEmpty else { return [] }
-        let window = 320 // 20 мс при 16 кГц
+        let window = 320 // 20 ms at 16 kHz
 
         func isVoiced(_ start: Int) -> Bool {
             let end = min(start + window, samples.count)
@@ -247,21 +247,21 @@ enum Audio {
         var last = samples.count
         while last > first, !isVoiced(max(first, last - window)) { last -= window }
 
-        let padding = 2_400 // 150 мс запаса по краям
+        let padding = 2_400 // 150 ms of margin at the edges
         let start = max(0, first - padding)
         let end = min(samples.count, last + padding)
         return Array(samples[start..<end])
     }
 
-    /// Служебные пометки в скобках: это не слова, их убираем из любого места текста.
+    /// Service marks in brackets: they are not words, so they are removed from anywhere in the text.
     private static let bracketMarkers = [
         "[blank_audio]", "[silence]", "[music]", "[noise]", "[laughter]", "[applause]",
         "(music)", "(silence)", "(blank_audio)", "[музыка]", "(музыка)", "[аплодисменты]", "[смех]"
     ]
 
-    /// Фразы, которые Whisper «досказывает» на тишине и шуме (следы субтитров из обучающих данных).
-    /// Убираем их, только если весь результат состоит из них. В середине вашего текста такие слова настоящие
-    /// (например, в сценарии ролика), и вырезать их молча нельзя.
+    /// Phrases Whisper "finishes" on silence and noise (traces of subtitles in the training data).
+    /// They are removed only if the whole result consists of them. In the middle of your text such words are real
+    /// (for example in a video script) and must not be cut out silently.
     private static let hallucinatedPhrases = [
         "спасибо за просмотр", "продолжение следует",
         "субтитры сделал dimatorzok", "субтитры создавал dimatorzok", "субтитры делал dimatorzok",
@@ -269,7 +269,7 @@ enum Audio {
         "thanks for watching", "thank you for watching"
     ]
 
-    /// Убирает служебные пометки whisper, ложные фразы на тишине и зацикливания, приводит пробелы в порядок.
+    /// Removes whisper's service marks, phantom phrases on silence and loops, and tidies up whitespace.
     static func clean(_ text: String) -> String {
         var result = text
         for marker in bracketMarkers {
@@ -284,7 +284,7 @@ enum Audio {
         return collapsingRepetition(result)
     }
 
-    /// `true`, если текст целиком состоит из известных ложных фраз (знаки и регистр не важны).
+    /// `true` if the text consists entirely of known phantom phrases (punctuation and case do not matter).
     static func isOnlyHallucination(_ text: String) -> Bool {
         var rest = normalizedForMatching(text)
         guard !rest.isEmpty else { return false }
@@ -296,15 +296,15 @@ enum Audio {
         return removedAny && rest.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
-    /// Нижний регистр, только буквы и цифры, одиночные пробелы.
+    /// Lower case, only letters and digits, single spaces.
     private static func normalizedForMatching(_ text: String) -> String {
         let letters = text.lowercased().map { $0.isLetter || $0.isNumber ? $0 : " " }
         return String(letters).split(separator: " ").joined(separator: " ")
     }
 
-    /// Whisper иногда зацикливается: «да да да да да …» или «я не знаю я не знаю …» десятки раз.
-    /// Слово, повторённое 8 раз подряд и больше, остаётся 3 раза; фраза из 2–4 слов, повторённая 5 раз и больше, остаётся 2 раза.
-    /// Обычные повторы («очень-очень», «нет-нет-нет») порогов не достигают.
+    /// Whisper sometimes loops: "yes yes yes yes yes …" or "I don't know I don't know …" dozens of times.
+    /// A word repeated 8 or more times in a row stays 3 times; a 2–4 word phrase repeated 5 or more times stays 2 times.
+    /// Ordinary repeats ("very very", "no no no") do not reach the thresholds.
     static func collapsingRepetition(_ text: String) -> String {
         let words = text.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
         let keys = words.map { normalizedForMatching($0) }

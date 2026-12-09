@@ -1,13 +1,13 @@
 import Foundation
 
-/// Журнал работы приложения: что и когда произошло. Того, что вы продиктовали, в нём быть не должно.
+/// The app's activity log: what happened and when. What you dictated must never appear in it.
 ///
-/// Тексты диктовок живут в истории и стираются по её сроку (1 или 2 дня). Журнал бессрочный и читается
-/// любой программой, поэтому в него идёт только диагностика: длительности, языки, состояния, ошибки.
+/// Dictated texts live in the history and are erased when its retention expires (1 or 2 days). The log is unbounded and readable
+/// by any program, so only diagnostics go into it: durations, languages, states, errors.
 enum AppLog {
-    /// Когда журнал вырастает больше этого размера, он переезжает в `log.old.txt`, а запись идёт заново.
+    /// When the log grows beyond this size it moves to `log.old.txt` and a fresh file starts.
     static let maxBytes = 512 * 1024
-    static let redactedPlaceholder = "текст скрыт"
+    static let redactedPlaceholder = "text hidden"
 
     private static let lock = NSLock()
     private static let ioQueue = DispatchQueue(label: "com.whisperturbo.applog", qos: .utility)
@@ -46,8 +46,8 @@ enum AppLog {
         }
     }
 
-    /// При запуске: стирает тексты диктовок, оставшиеся от прежних версий, закрывает журнал для чужих
-    /// глаз (права 0600) и при необходимости переносит его в архив.
+    /// At launch: erases dictated texts left over from other versions, closes the log to prying
+    /// eyes (permissions 0600) and moves it to the archive if needed.
     static func prepare(at url: URL = Settings.logFileURL) {
         lock.lock()
         defer { lock.unlock() }
@@ -65,14 +65,14 @@ enum AppLog {
         }
     }
 
-    /// Прежние версии писали в журнал строку «распознано … (аудио …, язык ru): [текст]».
-    /// Оставляем всё, кроме самого текста.
+    /// A transcription line looks like "transcribed in … (audio …, language ru): [text]".
+    /// Everything except the text itself is kept.
     static func redactingDictatedText(in contents: String) -> String {
         let marker = "): ["
         return contents
             .split(separator: "\n", omittingEmptySubsequences: false)
             .map { line -> String in
-                guard line.contains("распознано за "), let range = line.range(of: marker) else { return String(line) }
+                guard line.contains("transcribed"), let range = line.range(of: marker) else { return String(line) }
                 return String(line[..<range.lowerBound]) + "): [\(redactedPlaceholder)]"
             }
             .joined(separator: "\n")

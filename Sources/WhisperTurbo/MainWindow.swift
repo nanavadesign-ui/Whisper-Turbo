@@ -1,14 +1,14 @@
 import AppKit
 import SwiftUI
 
-/// Размеры полосы заголовка главного окна. Содержимое окна уходит под заголовок (`fullSizeContentView`),
-/// и вкладки со статусом живут в той же полосе, что и кнопки-«светофор», на одной с ними линии.
-/// Значения берутся с настоящего окна (`MainWindowController.makeWindow`), а не придуманы.
+/// Sizes of the main window's title strip. The window content extends under the title (`fullSizeContentView`),
+/// and the tabs with the status live in the same strip as the traffic-light buttons, on the same line.
+/// The values are taken from a real window (`MainWindowController.makeWindow`), not invented.
 struct WindowChrome: Equatable {
-    /// Высота полосы заголовка: в ней по центру стоят светофор, вкладки и статус.
-    /// Запасное значение для собранного под macOS 14 приложения; настоящее измеряется на окне.
+    /// Height of the title strip: the traffic lights, the tabs and the status sit centred in it.
+    /// A fallback for an app built for macOS 14; the real value is measured on the window.
     var titlebarHeight: CGFloat = 38
-    /// Отступ слева до первого элемента: светофор плюс зазор.
+    /// Left inset to the first element: the traffic lights plus a gap.
     var leadingInset: CGFloat = 78
 
     static let standard = WindowChrome()
@@ -25,34 +25,34 @@ extension EnvironmentValues {
     }
 }
 
-/// Присутствие приложения в системе: с окном оно обычное (значок в Dock, меню), в фоне — только значок в строке меню.
+/// The app's presence in the system: with a window it is an ordinary app (Dock icon, menu), in the background only the menu bar icon.
 @MainActor
 enum AppPresence {
-    /// Нужно, пока открыто окно: без этого у приложения нет ни значка в Dock, ни строки меню.
+    /// Needed while a window is open: without it the app has neither a Dock icon nor a menu bar.
     static func showInDock() {
         if NSApp.activationPolicy() != .regular {
             NSApp.setActivationPolicy(.regular)
         }
     }
 
-    /// Фон: значок из Dock уходит, диктовка и значок в строке меню остаются.
-    /// Сначала отдаём фокус предыдущему приложению: вставка текста идёт в активное приложение,
-    /// и если бы активным оставалось это, текст ушёл бы в никуда.
+    /// Background: the Dock icon goes away, dictation and the menu bar icon stay.
+    /// First hand focus back to the previous app: text insertion goes to the active app,
+    /// and if this one stayed active, the text would go nowhere.
     static func hideFromDock() {
         NSApp.deactivate()
         NSApp.setActivationPolicy(.accessory)
     }
 }
 
-/// Главное окно приложения: полоса заголовка с вкладками и статусом, живая сцена и плотные секции настроек.
+/// The app's main window: a title strip with tabs and status, a live scene and dense settings sections.
 @MainActor
 final class MainWindowController: NSObject, NSWindowDelegate {
     private let window: NSWindow
     private let state: AppState
     private var timer: Timer?
 
-    /// Окно ровно в том виде, как его видит пользователь. Им же пользуется предпросмотр интерфейса,
-    /// чтобы проверять полосу заголовка на настоящем `NSWindow`, а не на безрамочной имитации.
+    /// The window exactly as the user sees it. The UI preview uses it too,
+    /// to check the title strip on a real `NSWindow` rather than on a borderless imitation.
     static func makeWindow() -> (window: NSWindow, chrome: WindowChrome) {
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 480, height: 640),
@@ -66,8 +66,8 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         window.isMovableByWindowBackground = true
         window.isReleasedWhenClosed = false
 
-        // Пустой компактный тулбар делает полосу заголовка выше (40 pt вместо 32) и ставит светофор
-        // по её вертикальному центру: вкладки встают с ним на одну линию. Кнопок в тулбаре нет.
+        // An empty compact toolbar makes the title strip taller (40 pt instead of 32) and puts the traffic lights
+        // at its vertical centre: the tabs line up with them. There are no buttons in the toolbar.
         let toolbar = NSToolbar(identifier: "main-window-chrome")
         toolbar.allowsUserCustomization = false
         if #available(macOS 15.0, *) { toolbar.allowsDisplayModeCustomization = false }
@@ -116,7 +116,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
         startTimer()
-        log("окно показано: видимо=\(window.isVisible), размер=\(Int(window.frame.width))x\(Int(window.frame.height))")
+        log("window shown: visible=\(window.isVisible), size=\(Int(window.frame.width))x\(Int(window.frame.height))")
     }
 
     func windowWillClose(_ notification: Notification) {
@@ -124,7 +124,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         timer = nil
     }
 
-    /// Закрывает окно (для ухода в фон); `show` откроет его снова.
+    /// Closes the window (for going to the background); `show` opens it again.
     func close() {
         window.close()
     }
@@ -139,7 +139,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
     }
 }
 
-/// Компактное окно «О Whisper Turbo».
+/// The compact "About Whisper Turbo" window.
 @MainActor
 final class AboutWindowController: NSObject {
     private let window: NSWindow
@@ -181,7 +181,7 @@ final class AboutWindowController: NSObject {
 }
 
 
-// MARK: - SwiftUI Главное окно
+// MARK: - SwiftUI main window
 
 struct MainWindowView: View {
     @Environment(\.colorScheme) private var colorScheme
@@ -193,7 +193,7 @@ struct MainWindowView: View {
     @State private var copiedId: UUID?
     @State private var showAllHistory = false
 
-    /// Сколько фраз видно в карточке, пока список свёрнут.
+    /// How many phrases are visible in the card while the list is collapsed.
     private let collapsedHistoryCount = 5
 
     private var l10n: L10n { state.l10n }
@@ -202,7 +202,7 @@ struct MainWindowView: View {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
     }
 
-    // MARK: Шаги настройки: три доступа и хоткей
+    // MARK: Setup steps: three permissions and the hotkey
 
     private struct SetupStep: Identifiable {
         let id: String
@@ -283,14 +283,14 @@ struct MainWindowView: View {
             .animation(.easeOut(duration: 0.12), value: state.selectedTab)
         }
         .frame(minWidth: 480, maxWidth: 480, minHeight: 480, maxHeight: .infinity, alignment: .top)
-        // Содержимое начинается от самого верха окна: полоса заголовка — это и есть панель вкладок.
+        // The content starts at the very top of the window: the title strip is the tab bar.
         .ignoresSafeArea(.container, edges: .top)
     }
 
-    // MARK: - Верхняя панель: вкладки и статус в полосе заголовка
+    // MARK: - Top bar: tabs and status in the title strip
 
-    /// Название и значок приложения здесь не повторяются: они уже в Dock, в строке меню и в большом знаке
-    /// на вкладке «Диктовка». Остаётся то, что нужно каждую секунду: куда перейти и в каком состоянии приложение.
+    /// The app name and icon are not repeated here: they are already in the Dock, the menu bar and the big mark
+    /// on the "Dictation" tab. What remains is what is needed every second: where to go and what state the app is in.
     private var tabBar: some View {
         VStack(spacing: 0) {
             HStack(spacing: BrandSpace.s) {
@@ -327,7 +327,7 @@ struct MainWindowView: View {
                     TabBadge()
                 }
             }
-            // Текст стоит по центру полосы (на линии со светофором), подчёркивание — у её нижнего края.
+            // The text sits at the centre of the strip (on the traffic-light line), the underline at its lower edge.
             .frame(height: chrome.titlebarHeight)
             .overlay(alignment: .bottom) {
                 if isSelected {
@@ -336,7 +336,7 @@ struct MainWindowView: View {
                         .matchedGeometryEffect(id: "tab-underline", in: tabNamespace)
                 }
             }
-            // Зона нажатия шире текста и на всю высоту полосы; подчёркивание остаётся под самим текстом.
+            // The hit area is wider than the text and spans the strip's full height; the underline stays under the text itself.
             .padding(.horizontal, BrandSpace.s)
             .contentShape(Rectangle())
         }
@@ -367,7 +367,7 @@ struct MainWindowView: View {
         }
     }
 
-    // MARK: - Вкладка «Диктовка»
+    // MARK: - The "Dictation" tab
 
     var dictationTab: some View {
         VStack(spacing: BrandSpace.xl) {
@@ -383,7 +383,7 @@ struct MainWindowView: View {
         }
     }
 
-    // MARK: Сцена: знак — это индикатор, одна сплошная кнопка
+    // MARK: Scene: the mark is the indicator, one solid button
 
     private var stage: some View {
         VStack(spacing: BrandSpace.l) {
@@ -499,7 +499,7 @@ struct MainWindowView: View {
         }
     }
 
-    // MARK: Настройка: что осталось сделать
+    // MARK: Setup: what is left to do
 
     private var setupCard: some View {
         let steps = setupSteps
@@ -535,7 +535,7 @@ struct MainWindowView: View {
         }
     }
 
-    // MARK: Распознавание
+    // MARK: Recognition
 
     private var recognitionSection: some View {
         VStack(alignment: .leading, spacing: BrandSpace.s) {
@@ -605,7 +605,7 @@ struct MainWindowView: View {
         .animation(.easeOut(duration: 0.18), value: state.language)
     }
 
-    /// Набор языков хранится кодами, а переключатель работает с вариантами списка.
+    /// The set of languages is stored as codes, while the switch works with the list's options.
     private var autoLanguageSelection: Binding<Set<LanguageOption>> {
         Binding(
             get: { Set(state.autoLanguages.compactMap(LanguageOption.init(rawValue:))) },
@@ -613,7 +613,7 @@ struct MainWindowView: View {
         )
     }
 
-    // MARK: Поведение
+    // MARK: Behaviour
 
     private var behaviorSection: some View {
         VStack(alignment: .leading, spacing: BrandSpace.s) {
@@ -645,7 +645,7 @@ struct MainWindowView: View {
         }
     }
 
-    // MARK: Недавние
+    // MARK: Recent
 
     private var recentSection: some View {
         let items = state.recentTranscriptions
@@ -774,7 +774,7 @@ struct MainWindowView: View {
         }
     }
 
-    // MARK: - Вкладка «Настройки»
+    // MARK: - The "Settings" tab
 
     var settingsTab: some View {
         VStack(spacing: BrandSpace.xl) {
@@ -950,7 +950,7 @@ struct MainWindowView: View {
     }
 }
 
-// MARK: - Окно «О Whisper Turbo»
+// MARK: - The "About Whisper Turbo" window
 
 struct AboutWindowView: View {
     @Environment(\.colorScheme) private var colorScheme

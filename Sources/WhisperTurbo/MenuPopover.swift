@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Контроллер меню строки состояния: левый клик — интерактивный поповер, правый — быстрое контекстное меню.
+/// The status item menu controller: left click opens an interactive popover, right click a quick context menu.
 @MainActor
 final class MenuPopoverController: NSObject, NSPopoverDelegate {
     private let statusItem: NSStatusItem
@@ -118,7 +118,7 @@ final class MenuPopoverController: NSObject, NSPopoverDelegate {
         }
     }
 
-    /// «Вставить ещё раз»: возвращаем фокус прошлому приложению и вставляем фразу в него.
+    /// "Insert again": return focus to the previous app and insert the phrase into it.
     private func insertAndRestoreFocus(_ text: String) {
         let targetApp = previousApp
         closePopover()
@@ -157,7 +157,7 @@ final class MenuPopoverController: NSObject, NSPopoverDelegate {
         }
     }
 
-    // MARK: - Правый клик (контекстное меню)
+    // MARK: - Right click (context menu)
 
     private func showContextMenu(from button: NSStatusBarButton) {
         if let front = NSWorkspace.shared.frontmostApplication,
@@ -197,7 +197,7 @@ final class MenuPopoverController: NSObject, NSPopoverDelegate {
     @objc private func contextQuit() { state.onQuit() }
 }
 
-// MARK: - SwiftUI содержимое поповера
+// MARK: - SwiftUI popover content
 
 struct MenuPopoverView: View {
     @Environment(\.colorScheme) private var colorScheme
@@ -238,7 +238,7 @@ struct MenuPopoverView: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    // MARK: - Шапка: статус и переход в главное окно
+    // MARK: - Header: status and the way into the main window
 
     private var headerBand: some View {
         VStack(spacing: 0) {
@@ -246,8 +246,8 @@ struct MenuPopoverView: View {
                 closePopover()
                 state.onOpenMainWindow(.dictation)
             } label: {
-                // Название и значок приложения не повторяются: поповер открыт из значка приложения в строке меню.
-                // Остаётся состояние (и модель), а шеврон говорит, что строка ведёт в главное окно.
+                // The app name and icon are not repeated: the popover is opened from the app's menu bar icon.
+                // What remains is the state (and the model); the chevron says the row leads to the main window.
                 HStack(spacing: BrandSpace.m) {
                     StatusLine(state: state)
 
@@ -270,7 +270,7 @@ struct MenuPopoverView: View {
         }
     }
 
-    // MARK: - Главная кнопка диктовки (единственная сплошная кнопка)
+    // MARK: - The main dictation button (the only solid button)
 
     @ViewBuilder
     private var dictationActionRow: some View {
@@ -327,7 +327,7 @@ struct MenuPopoverView: View {
         }
     }
 
-    // MARK: - Что осталось настроить
+    // MARK: - What is left to set up
 
     private var setupBanner: some View {
         HStack(spacing: BrandSpace.m) {
@@ -365,7 +365,7 @@ struct MenuPopoverView: View {
         .brandCard()
     }
 
-    // MARK: - Недавние диктовки (последняя и до 7 предыдущих; остальные — в окне)
+    // MARK: - Recent dictations (the last one and up to 7 earlier ones; the rest are in the window)
 
     private var recentCard: some View {
         let items = state.recentTranscriptions
@@ -505,7 +505,7 @@ struct MenuPopoverView: View {
         }
     }
 
-    // MARK: - Быстрые настройки: язык, вставка, три переключателя
+    // MARK: - Quick settings: language, insertion, three switches
 
     private var settingsCard: some View {
         VStack(spacing: 0) {
@@ -558,7 +558,7 @@ struct MenuPopoverView: View {
         }
     }
 
-    // MARK: - Нижняя панель
+    // MARK: - Bottom bar
 
     private var footerBar: some View {
         HStack {

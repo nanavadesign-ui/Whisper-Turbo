@@ -2,7 +2,7 @@ import os, json, shutil, cairosvg
 from PIL import Image
 from geom import *
 OUT="/home/claude/whisper/WhisperTurbo-icon"
-K=0.18                                  # same 10.2° lean as Translator Turbo
+K=0.18                                  # 10.2° forward lean
 def lean(p,cy=512):
     q=Path(); pen=q.getPen()
     for v,pts in p.segments:

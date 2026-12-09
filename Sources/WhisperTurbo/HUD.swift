@@ -1,10 +1,10 @@
 import AppKit
 import SwiftUI
 
-/// Плашка внизу экрана: живой знак (голос → курсор), статус или черновик речи и таймер.
+/// The bar at the bottom of the screen: the live mark (voice → cursor), a status or a speech draft, and a timer.
 ///
-/// Окно прозрачное и шире самой плашки: так таблетка плавно растёт вместе с текстом,
-/// а тень рисует SwiftUI, а не система (системная тень «прыгала» бы за размером окна).
+/// The window is transparent and wider than the bar itself, so the pill grows smoothly with the text
+/// and the shadow is drawn by SwiftUI, not by the system (a system shadow would "jump" as the window resized).
 @MainActor
 final class HUD {
     enum State: Equatable {
@@ -79,8 +79,8 @@ final class HUD {
         }
     }
 
-    /// Живой черновик речи: заменяет «Слушаю…», пока идёт запись.
-    /// Показываем хвост фразы — важно то, что говорится сейчас.
+    /// The live speech draft: replaces "Listening…" while recording.
+    /// Show the tail of the phrase: what is being said right now matters.
     func updateLiveText(_ text: String) {
         guard model.startedAt != nil, model.liveText != text else { return }
         model.liveText = text
@@ -121,20 +121,20 @@ final class HUD {
     }
 }
 
-// MARK: - Модель плашки
+// MARK: - Bar model
 
 @MainActor
 final class HUDModel: ObservableObject {
     @Published var state: HUD.State = .message("")
     @Published var liveText: String = ""
     @Published var startedAt: Date?
-    /// Когда началось распознавание: по нему плашка показывает, сколько оно уже идёт.
+    /// When recognition started: the bar uses it to show how long it has been going.
     @Published var processingStartedAt: Date?
     @Published var isVisible: Bool = false
     var l10n = L10n(lang: Settings.appLanguage)
 
-    /// Уровень микрофона читается покадрово из `TimelineView`, поэтому не публикуется:
-    /// иначе каждый буфер звука перерисовывал бы всю плашку.
+    /// The microphone level is read frame by frame from a `TimelineView`, so it is not published:
+    /// otherwise every audio buffer would redraw the whole bar.
     private var targetLevel: CGFloat = 0
     private var displayLevel: CGFloat = 0
 
@@ -142,7 +142,7 @@ final class HUDModel: ObservableObject {
         targetLevel = level
     }
 
-    /// Сглаженный уровень: быстро вверх, плавно вниз — столбики не дёргаются.
+    /// Smoothed level: fast up, smooth down, so the bars do not twitch.
     func smoothedLevel() -> CGFloat {
         let rate: CGFloat = targetLevel > displayLevel ? 0.5 : 0.14
         displayLevel += (targetLevel - displayLevel) * rate
@@ -167,7 +167,7 @@ final class HUDModel: ObservableObject {
     }
 }
 
-// MARK: - Вид плашки
+// MARK: - Bar view
 
 struct HUDView: View {
     static let panelSize = NSSize(width: 560, height: 96)
@@ -212,14 +212,14 @@ struct HUDView: View {
     }
 
     private var pillBackground: some View {
-        // Сплошная тёмная заливка вместо размытия: текст читается на любых обоях.
+        // A solid dark fill instead of blur: the text is readable on any wallpaper.
         Capsule()
             .fill(Color(red: 0.07, green: 0.07, blue: 0.08).opacity(0.90))
             .shadow(color: Color.black.opacity(0.32), radius: 12, x: 0, y: 6)
             .overlay(CapsuleRing(width: 1).fill(Color.white.opacity(0.14), style: FillStyle(eoFill: true)))
     }
 
-    // MARK: Части
+    // MARK: Parts
 
     @ViewBuilder
     private var leading: some View {
@@ -263,7 +263,7 @@ struct HUDView: View {
         }
     }
 
-    /// «1.4 с» — сколько уже идёт распознавание; цифры моноширинные, плашка не дёргается.
+    /// "1.4 s": how long recognition has been running; digits are monospaced so the bar does not twitch.
     private func processingTimer(since startedAt: Date) -> some View {
         TimelineView(.periodic(from: startedAt, by: 0.1)) { context in
             Text("\(String(format: "%.1f", max(0, context.date.timeIntervalSince(startedAt)))) \(model.l10n.secondsUnit)")
@@ -299,7 +299,7 @@ struct HUDView: View {
         min(maxLabelWidth, measuredWidth(text))
     }
 
-    /// Хвост фразы по границе слова: «…then we can walk through», а не «…re, and then».
+    /// The tail of a phrase at a word boundary: "…then we can walk through", not "…re, and then".
     private static func fitTail(_ text: String) -> String {
         guard measuredWidth(text) > maxLabelWidth else { return text }
         var words = text.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
@@ -312,7 +312,7 @@ struct HUDView: View {
     }
 }
 
-/// Знак слева: при записи столбики следуют за голосом, при распознавании «дышат».
+/// The mark on the left: bars follow the voice while recording and "breathe" while recognising.
 struct HUDMark: View {
     enum Mode { case idle, recording, processing }
 
@@ -334,8 +334,8 @@ struct HUDMark: View {
     }
 }
 
-/// Волосяная рамка капсулы, нарисованная заливкой (even-odd), а не обводкой:
-/// обводка капсулы даёт прямые «усики» на крайних точках.
+/// A hairline capsule border drawn as a fill (even-odd) rather than a stroke:
+/// a capsule stroke leaves straight "whiskers" at the extreme points.
 private struct CapsuleRing: Shape {
     var width: CGFloat
 

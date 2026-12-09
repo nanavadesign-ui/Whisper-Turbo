@@ -14,14 +14,14 @@ enum AppLanguage: String, CaseIterable {
 
 struct L10n {
     let lang: AppLanguage
-    /// Клавиша диктовки: подставляется в подсказки вместо «правого ⌘».
+    /// The dictation key: substituted into the hints in place of "Right ⌘".
     var hotkey: HotkeyKey = Settings.hotkey
 
     private func t(_ en: String, _ ru: String) -> String {
         lang == .en ? en : ru
     }
 
-    // MARK: - Общие и шапка
+    // MARK: - Common and header
 
     var windowTitle: String { "Whisper Turbo" }
     var localLabel: String { t("local", "локально") }
@@ -35,12 +35,12 @@ struct L10n {
         t("Version \(short) (\(build))", "Версия \(short) (\(build))")
     }
 
-    // MARK: - Вкладки
+    // MARK: - Tabs
 
     var tabDictation: String { t("Dictation", "Диктовка") }
     var tabSettings: String { t("Settings", "Настройки") }
 
-    // MARK: - Статусы
+    // MARK: - Statuses
 
     var statusReady: String { t("Ready", "Готово") }
     var statusRecording: String { t("Recording", "Запись") }
@@ -60,14 +60,14 @@ struct L10n {
         }
     }
 
-    // MARK: - Хоткеи
+    // MARK: - Hotkeys
 
     var hotkeyName: String { hotkey.title(in: lang) }
     var shortcutHoldAction: String { t("Hold", "Удерживать") }
     var shortcutTapAction: String { t("Tap to toggle", "Тап") }
     var shortcutCancelAction: String { t("Cancel", "Отмена") }
 
-    // MARK: - Поповер
+    // MARK: - Popover
 
     var startDictation: String { t("Start dictation", "Начать диктовку") }
     var stageHoldHint: String { t("Hold \(hotkeyName) and speak — Esc cancels", "Зажмите \(hotkeyName.lowercased()) и говорите — Esc отменяет") }
@@ -93,7 +93,7 @@ struct L10n {
     var quitTooltip: String { t("Quit completely", "Выйти полностью") }
     var secondsUnit: String { t("s", "с") }
 
-    // MARK: - Главное окно: Диктовка
+    // MARK: - Main window: Dictation
 
     var sectionActionRequired: String { t("Action required", "Требуются доступы") }
     var sectionShortcuts: String { t("Shortcuts", "Клавиши") }
@@ -124,7 +124,7 @@ struct L10n {
     var trailingSpaceSubtitle: String { t("Add a space after the inserted text", "Пробел после вставленного текста") }
     var soundEffectsSubtitle: String { t("Audio cues on start, stop, and cancel", "Короткие звуки начала, окончания и отмены") }
 
-    // MARK: - Главное окно: Настройки
+    // MARK: - Main window: Settings
 
     var appLanguageTitle: String { t("App language", "Язык приложения") }
     var appLanguageSubtitle: String { t("Menus, windows, and HUD", "Меню, окна и уведомления") }
@@ -151,7 +151,7 @@ struct L10n {
     var toolRestartSubtitle: String { t("Relaunch after permission changes", "Перезапустить после смены доступов") }
     var toolRestartButton: String { t("Restart", "Перезапустить") }
 
-    // MARK: - HUD и уведомления
+    // MARK: - HUD and notifications
 
     var hudListening: String { t("Listening…", "Слушаю…") }
     var hudToggleHint: String { t("\(hotkey.symbol) stop · Esc", "\(hotkey.symbol) стоп · Esc") }
@@ -175,7 +175,7 @@ struct L10n {
     var hudTranscriptionFailed: String { t("Transcription failed", "Ошибка распознавания") }
     var testInsertSample: String { t("Whisper Turbo is connected — text insertion works.", "Whisper Turbo на связи — вставка работает.") }
 
-    // MARK: - Строка меню и контекстное меню
+    // MARK: - Menu bar and context menu
 
     var menuHideApp: String { t("Hide Whisper Turbo", "Скрыть Whisper Turbo") }
     var menuHideOthers: String { t("Hide Others", "Скрыть остальные") }
@@ -209,7 +209,7 @@ struct L10n {
     var menuZoom: String { t("Zoom", "Изменить размер") }
     var menuArrangeInFront: String { t("Bring All to Front", "Расположить по порядку") }
 
-    // MARK: - Сцена диктовки, настройка, секции
+    // MARK: - Dictation scene, setup, sections
 
     var stageHoldPrefix: String { t("Hold", "Зажмите") }
     var stageHoldSuffix: String { t("and speak", "и говорите") }
@@ -238,7 +238,7 @@ struct L10n {
     var insertionSubtitlePaste: String { t("Uses the clipboard, then restores it", "Через буфер, затем вернёт его") }
     var insertionSubtitleType: String { t("Types characters, no clipboard", "Печатает символы, без буфера") }
 
-    // MARK: - История и клавиша диктовки
+    // MARK: - History and the dictation key
 
     var sectionHistory: String { t("History", "История") }
     var historyKeepTitle: String { t("Keep history", "Хранить историю") }

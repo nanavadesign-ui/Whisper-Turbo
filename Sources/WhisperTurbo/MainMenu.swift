@@ -1,10 +1,10 @@
 import AppKit
 
-/// Главное меню приложения (строка меню macOS).
+/// The app's main menu (the macOS menu bar).
 ///
-/// Без него NSApplication, собранный вручную (не из NIB), не знает стандартных
-/// сочетаний: ⌘Q не завершает программу, ⌘W не закрывает окно, ⌘V/⌘C/⌘A
-/// не работают в текстовых полях. Меню создаётся кодом при запуске.
+/// Without it an NSApplication assembled by hand (not from a NIB) does not know the standard
+/// shortcuts: ⌘Q does not quit, ⌘W does not close the window, ⌘V/⌘C/⌘A
+/// do not work in text fields. The menu is created in code at launch.
 @MainActor
 enum MainMenu {
     private static var delegate: MainMenuDelegate?
@@ -29,7 +29,7 @@ enum MainMenu {
         installControlShortcuts(state: state)
     }
 
-    // MARK: - Пункты меню
+    // MARK: - Menu items
 
     private static func appMenuItem(delegate: MainMenuDelegate, l10n: L10n) -> NSMenuItem {
         let item = NSMenuItem(title: "Whisper Turbo", action: nil, keyEquivalent: "")
@@ -64,7 +64,7 @@ enum MainMenu {
                                    keyEquivalent: "")
         restart.target = delegate
 
-        // ⌘Q уводит в фон, а не завершает: диктовка должна работать, когда окна не нужны.
+        // ⌘Q sends the app to the background instead of quitting: dictation must work when no windows are needed.
         let background = menu.addItem(withTitle: l10n.menuRunInBackground,
                                       action: #selector(MainMenuDelegate.goToBackground),
                                       keyEquivalent: "q")
@@ -144,10 +144,10 @@ enum MainMenu {
         return item
     }
 
-    // MARK: - Привычные из других систем Ctrl-сочетания
+    // MARK: - Ctrl shortcuts familiar from other systems
 
-    /// На macOS ⌘Q здесь уводит в фон, ⌘W закрывает окно. Дополнительно понимаем Ctrl+Q/Ctrl+W,
-    /// чтобы это работало и на «виндовой» привычке.
+    /// On macOS ⌘Q here goes to the background and ⌘W closes the window. Ctrl+Q/Ctrl+W are also understood,
+    /// so this works for a Windows habit as well.
     private static func installControlShortcuts(state: AppState) {
         guard !shortcutsInstalled else { return }
         shortcutsInstalled = true
@@ -170,7 +170,7 @@ enum MainMenu {
     }
 }
 
-// MARK: - Динамическое меню «Диктовка» и обработчики команд
+// MARK: - The dynamic "Dictation" menu and command handlers
 
 @MainActor
 private final class MainMenuDelegate: NSObject, NSMenuDelegate {

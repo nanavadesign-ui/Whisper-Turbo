@@ -32,15 +32,15 @@ final class AppState: ObservableObject {
             modelLoadStartedAt = modelStatus == .loading ? Date() : nil
         }
     }
-    /// Когда началась загрузка модели: по нему показываем, сколько уже ждём.
+    /// When the model started loading: used to show how long we have been waiting.
     @Published var modelLoadStartedAt: Date?
-    /// Когда началось распознавание: по нему показываем время на кнопке и в плашке.
+    /// When recognition started: used to show the time on the button and in the bar.
     @Published var processingStartedAt: Date?
     @Published var hotkeyConnected: Bool = false
     @Published var hasMicPermission: Bool = AudioRecorder.hasPermission
     @Published var hasAccessibilityPermission: Bool = HotkeyMonitor.hasAccessibility
     @Published var hasInputMonitoringPermission: Bool = HotkeyMonitor.hasPermission
-    /// Сглаженный уровень микрофона вне `@Published`: буферы звука не перерисовывают окна целиком.
+    /// Smoothed microphone level outside `@Published`: audio buffers must not redraw whole windows.
     let audioMeter = AudioMeter()
     var audioLevel: CGFloat {
         get { audioMeter.currentLevel }
@@ -108,7 +108,7 @@ final class AppState: ObservableObject {
     var onTestInsert: () -> Void = {}
     var onRestart: () -> Void = {}
     var onQuit: () -> Void = {}
-    /// ⌘Q и Ctrl+Q: закрыть окна и убрать значок из Dock, а диктовка продолжает работать.
+    /// ⌘Q and Ctrl+Q: close the windows and remove the Dock icon while dictation keeps working.
     var onGoToBackground: () -> Void = {}
     var onCopyText: (String) -> Void = { _ in }
     var onInsertText: (String) -> Void = { _ in }
@@ -166,14 +166,14 @@ final class AppState: ObservableObject {
         Settings.displayModelName
     }
 
-    /// Добавляет фразу в историю и сохраняет её на диск в фоне: даже если вставка не удастся,
-    /// текст останется.
+    /// Adds a phrase to the history and saves it to disk in the background: even if insertion fails,
+    /// the text stays.
     func recordTranscription(_ item: RecentTranscription) {
         recentTranscriptions.insert(item, at: 0)
         pruneHistory(forceSave: true)
     }
 
-    /// Убирает просроченные фразы и сохраняет файл только если список изменился (или при явном сохранении).
+    /// Removes expired phrases and saves the file only if the list changed (or on an explicit save).
     func pruneHistory(forceSave: Bool = false) {
         let kept = HistoryStore.pruned(recentTranscriptions, retention: historyRetention)
         let changed = kept != recentTranscriptions
@@ -217,7 +217,7 @@ final class AppState: ObservableObject {
                 try SMAppService.mainApp.unregister()
             }
         } catch {
-            log("ошибка настройки автозапуска: \(error.localizedDescription)")
+            log("autostart setup error: \(error.localizedDescription)")
         }
         launchAtLogin = Self.currentLaunchAtLogin()
     }

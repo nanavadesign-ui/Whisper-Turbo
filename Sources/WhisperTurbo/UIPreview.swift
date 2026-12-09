@@ -1,11 +1,11 @@
 import AppKit
 import SwiftUI
 
-/// Офлайн-рендер экранов в PNG: `WhisperTurbo --render-ui <папка>`.
+/// Offline rendering of screens to PNG: `WhisperTurbo --render-ui <folder>`.
 ///
-/// Нужен, чтобы смотреть интерфейс в реальных пикселях (с настоящими AppKit-контролами),
-/// не запуская микрофон, хоткей и модель. Настройки пользователя не трогает:
-/// язык интерфейса подставляется через `register(defaults:)`, которое живёт только в памяти процесса.
+/// Lets you look at the interface in real pixels (with real AppKit controls)
+/// without starting the microphone, hotkey and model. It does not touch the user's settings:
+/// the interface language is supplied through `register(defaults:)`, which lives only in the process's memory.
 @MainActor
 enum UIPreview {
     static func outputDirectory(from arguments: [String] = CommandLine.arguments) -> URL? {
@@ -22,7 +22,7 @@ enum UIPreview {
                 let suffix = dark ? "dark" : "light"
                 let url = outputDirectory.appendingPathComponent("\(scenario.name)-\(suffix).png")
                 guard let png = render(scenario, dark: dark) else {
-                    FileHandle.standardError.write(Data("не удалось отрисовать \(scenario.name)-\(suffix)\n".utf8))
+                    FileHandle.standardError.write(Data("could not render \(scenario.name)-\(suffix)\n".utf8))
                     continue
                 }
                 try? png.write(to: url)
@@ -30,17 +30,17 @@ enum UIPreview {
         }
     }
 
-    // MARK: - Сценарии
+    // MARK: - Scenarios
 
     private struct Scenario {
         let name: String
         let size: CGSize
         let backdrop: Backdrop
         let view: AnyView
-        /// Рисовать настоящим окном приложения (с полосой заголовка и светофором). Подходит для спокойных
-        /// состояний: у окна, которое не выведено на экран, сцены с вечной анимацией (запись) раскладываются рывками.
+        /// Draw with the real app window (with a title strip and traffic lights). Suits calm
+        /// states: in a window that is not on screen, scenes with endless animation (recording) lay out in jerks.
         var realWindow = false
-        /// Главное окно в безрамочной имитации: размеры полосы заголовка и светофор берутся с настоящего окна.
+        /// The main window as a borderless imitation: the title strip sizes and the traffic lights come from a real window.
         var drawsWindowChrome = false
     }
 
@@ -51,7 +51,7 @@ enum UIPreview {
     }
 
     private static let mainSize = CGSize(width: 480, height: 820)
-    /// Размеры полосы заголовка, снятые с настоящего окна (один раз на запуск).
+    /// Title strip sizes captured from a real window (once per launch).
     private static let measuredChrome = MainWindowController.makeWindow().chrome
     private static let popoverWidth: CGFloat = 320
 
@@ -62,7 +62,7 @@ enum UIPreview {
         autoLanguages: [String]? = nil,
         _ configure: (AppState) -> Void = { _ in }
     ) -> AppState {
-        // Настройки только регистрируются как значения по умолчанию: настоящие не трогаем.
+        // Settings are only registered as defaults: the real ones are not touched.
         UserDefaults.standard.register(defaults: [
             "appLanguage": language.rawValue,
             "language": autoLanguages == nil ? "en" : "auto",
@@ -71,7 +71,7 @@ enum UIPreview {
             "hotkey": hotkey.rawValue,
             "historyRetention": retention.rawValue
         ])
-        // История в памяти: предпросмотр не читает и не пишет настоящий файл истории.
+        // The history is in memory: the preview neither reads nor writes the real history file.
         let state = AppState(history: HistoryStore(url: nil))
         state.modelStatus = .ready
         state.hotkeyConnected = true
@@ -151,7 +151,7 @@ enum UIPreview {
         }
 
         main("main-idle", withRecents(.en))
-        // Настоящее окно целиком: сверка шапки с реальной полосой заголовка и светофором.
+        // The whole real window: checking the header against the real title strip and traffic lights.
         main("main-real-idle", real: true, withRecents(.en))
         main("main-real-settings-ru", lang: .ru, tab: .settings, real: true)
         main("main-idle-empty", height: 855)
@@ -259,10 +259,10 @@ enum UIPreview {
         return list
     }
 
-    // MARK: - Рендер
+    // MARK: - Rendering
 
-    /// Главное окно: тот же `NSWindow`, что и в приложении, снимается вместе с полосой заголовка.
-    /// На экран окно не выводится, поэтому светофор на снимке серый (окно неактивно): важно его положение.
+    /// The main window: the same `NSWindow` as in the app, captured together with the title strip.
+    /// The window is not shown on screen, so the traffic lights in the shot are grey (the window is inactive): their position is what matters.
     private static func renderRealWindow(_ scenario: Scenario, dark: Bool) -> Data? {
         let scheme: ColorScheme = dark ? .dark : .light
         let made = MainWindowController.makeWindow()
@@ -277,15 +277,15 @@ enum UIPreview {
         window.setFrameOrigin(NSPoint(x: -30_000, y: -30_000))
 
         guard let frame = window.contentView?.superview else { return nil }
-        // Окно не выводится на экран, поэтому AppKit не перерисовывает его сам: даём SwiftUI закончить раскладку,
-        // затем принудительно перерисовываем вью. Сцены с вечной анимацией (запись) так снимаются нестабильно,
-        // поэтому настоящим окном рисуем только спокойные состояния.
+        // The window is not on screen, so AppKit does not redraw it by itself: let SwiftUI finish the layout,
+        // then force the view to redraw. Scenes with endless animation (recording) are captured unreliably this way,
+        // so only calm states are drawn with the real window.
         let expectedScrollHeight = window.contentLayoutRect.height - 4
         for _ in 0..<12 {
             window.contentViewController?.view.needsLayout = true
             frame.layoutSubtreeIfNeeded()
             RunLoop.current.run(until: Date().addingTimeInterval(0.15))
-            // Ждём, пока прокручиваемая область займёт всё окно под панелью.
+            // Wait until the scrollable area fills the whole window under the bar.
             if let scroll = scrollViews(in: frame).first, scroll.frame.height >= expectedScrollHeight { break }
         }
         frame.layoutSubtreeIfNeeded()
@@ -351,8 +351,8 @@ enum UIPreview {
     }
 }
 
-/// Светофор для безрамочной имитации главного окна: те же координаты, что у настоящих кнопок (12, 32, 52 pt;
-/// диаметр 14 pt), по вертикальному центру измеренной полосы заголовка.
+/// Traffic lights for the borderless imitation of the main window: the same coordinates as the real buttons (12, 32, 52 pt;
+/// diameter 14 pt), at the vertical centre of the measured title strip.
 private struct TrafficLightsMock: View {
     let chrome: WindowChrome
 

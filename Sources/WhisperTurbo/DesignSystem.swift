@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-// MARK: - Шкалы: отступы и радиусы кратны 4/8 px
+// MARK: - Scales: spacing and radii are multiples of 4/8 px
 
 enum BrandSpace {
     static let xs: CGFloat = 4
@@ -12,7 +12,7 @@ enum BrandSpace {
     static let xxl: CGFloat = 24
 }
 
-/// Вложенный радиус = внешний − отступ: сегмент (8) с полем 2 даёт «таблетку» 6.
+/// Nested radius = outer − padding: a segment (8) with a 2 inset gives a "pill" of 6.
 enum BrandRadius {
     static let card: CGFloat = 10
     static let control: CGFloat = 8
@@ -20,7 +20,7 @@ enum BrandRadius {
     static let key: CGFloat = 5
 }
 
-// MARK: - Типографика: одна гарнитура (SF), четыре размера
+// MARK: - Typography: one typeface (SF), four sizes
 
 extension Font {
     static let brandTitle = Font.system(size: 15, weight: .semibold)
@@ -31,7 +31,7 @@ extension Font {
     static let brandMono = Font.system(size: 11, weight: .medium, design: .monospaced)
 }
 
-// MARK: - Статус приложения (одна логика для шапки, поповера и сцены)
+// MARK: - App status (one logic for the header, the popover and the scene)
 
 enum StatusTone {
     case ready, loading, working, warning, error, recording
@@ -110,7 +110,7 @@ struct StatusDot: View {
     }
 }
 
-/// «● Готово · Large v3 Turbo» — во время записи вместо модели идёт таймер.
+/// "● Ready · Large v3 Turbo": while recording, a timer replaces the model.
 struct StatusLine: View {
     @ObservedObject var state: AppState
     var showsModel: Bool = true
@@ -159,7 +159,7 @@ struct StatusLine: View {
     }
 }
 
-/// Подпись со счётчиком времени: «Распознаю… 1.4 с». Показывает, что работа идёт и сколько уже длится.
+/// A caption with a time counter: "Transcribing… 1.4 s". Shows that work is going on and for how long.
 struct ElapsedLabel: View {
     let title: String
     let unit: String
@@ -179,7 +179,7 @@ struct ElapsedLabel: View {
     }
 }
 
-/// Загрузка модели: сколько уже идёт и чего ждать. Говорить можно сразу, текст появится позже.
+/// Model loading: how long it has taken and what to expect. You can speak right away, the text appears later.
 struct ModelLoadingCaption: View {
     let startedAt: Date?
     let l10n: L10n
@@ -208,7 +208,7 @@ struct ModelLoadingCaption: View {
     }
 }
 
-// MARK: - Карточка, разделители, строки
+// MARK: - Card, dividers, rows
 
 struct BrandCardModifier: ViewModifier {
     @Environment(\.colorScheme) private var scheme
@@ -224,13 +224,13 @@ struct BrandCardModifier: ViewModifier {
 }
 
 extension View {
-    /// Плоская карточка: нейтральная поверхность и тонкая линия, без теней.
+    /// A flat card: a neutral surface and a thin line, no shadows.
     func brandCard(radius: CGFloat = BrandRadius.card) -> some View {
         modifier(BrandCardModifier(radius: radius))
     }
 }
 
-/// Тонкий разделитель строк с отступом слева, как в нативных группах настроек.
+/// A thin row divider with a left inset, like native settings groups.
 struct RowDivider: View {
     @Environment(\.colorScheme) private var scheme
     var inset: CGFloat = BrandSpace.m
@@ -260,7 +260,7 @@ struct SectionHeader: View {
     }
 }
 
-/// Подсветка строки при наведении: строка карточки кликабельна на всю ширину.
+/// Row highlight on hover: a card row is clickable across its full width.
 struct HoverRow: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     @State private var hovered = false
@@ -276,7 +276,7 @@ extension View {
     func hoverRow() -> some View { modifier(HoverRow()) }
 }
 
-/// Строка настроек: [иконка] заголовок + подпись · элемент справа.
+/// Settings row: [icon] title + caption · control on the right.
 struct SettingRow<Trailing: View>: View {
     var icon: String? = nil
     let title: String
@@ -319,9 +319,9 @@ struct SettingRow<Trailing: View>: View {
     }
 }
 
-// MARK: - Клавиша
+// MARK: - Key
 
-/// Плашка клавиши с нижней гранью: «Right ⌘», «Esc».
+/// A key cap with a bottom edge: "Right ⌘", "Esc".
 struct KeyCap: View {
     @Environment(\.colorScheme) private var scheme
 
@@ -361,7 +361,7 @@ struct KeyCap: View {
     }
 }
 
-// MARK: - Сегментированный выбор: «таблетка» скользит между вариантами
+// MARK: - Segmented choice: a "pill" slides between options
 
 struct BrandSegmented<Value: Hashable>: View {
     @Environment(\.colorScheme) private var scheme
@@ -421,8 +421,8 @@ struct BrandSegmented<Value: Hashable>: View {
     }
 }
 
-/// Та же «дорожка», что у сегментного переключателя, но выбрать можно несколько вариантов.
-/// Последний выбранный снять нельзя: пустой набор ничего не значит.
+/// The same "track" as the segmented switch, but several options can be chosen.
+/// The last selected one cannot be cleared: an empty set means nothing.
 struct BrandMultiSegmented<Value: Hashable>: View {
     @Environment(\.colorScheme) private var scheme
     @State private var hovered: Value?
@@ -483,7 +483,7 @@ struct BrandMultiSegmented<Value: Hashable>: View {
     }
 }
 
-// MARK: - Переключатель
+// MARK: - Switch
 
 struct BrandSwitch: View {
     @Environment(\.colorScheme) private var scheme
@@ -519,7 +519,7 @@ struct BrandSwitch: View {
     }
 }
 
-// MARK: - Кнопки
+// MARK: - Buttons
 
 struct BrandPrimaryButtonStyle: ButtonStyle {
     var isDestructive: Bool = false
@@ -643,7 +643,7 @@ struct BrandGhostButtonStyle: ButtonStyle {
     }
 }
 
-/// Иконка «скопировать» → галочка. Область нажатия 28×28.
+/// A "copy" icon → checkmark. Hit area 28×28.
 struct CopyIconButton: View {
     let isCopied: Bool
     let help: String
@@ -664,7 +664,7 @@ struct CopyIconButton: View {
     }
 }
 
-/// Иконка «вставить ещё раз» рядом с «скопировать». Область нажатия 28 pt по высоте.
+/// An "insert again" icon next to "copy". Hit area 28 pt tall.
 struct InsertIconButton: View {
     let help: String
     let action: () -> Void
@@ -681,9 +681,9 @@ struct InsertIconButton: View {
     }
 }
 
-// MARK: - Шкала шагов и строки доступов
+// MARK: - Step scale and permission rows
 
-/// «● ● ○ ○  2 из 4» — шаги настройки без процентов: прогресс не стартует «с нуля» на глаз.
+/// "● ● ○ ○  2 of 4": setup steps without percentages: progress does not visually start from zero.
 struct StepProgress: View {
     @Environment(\.colorScheme) private var scheme
     let done: Int
@@ -766,9 +766,9 @@ struct PermissionRow: View {
     }
 }
 
-// MARK: - Живая подпись и аудио-линия
+// MARK: - Live caption and audio line
 
-/// Мигающий текстовый курсор — фирменная метафора «голос → курсор».
+/// A blinking text caret: the signature "voice → cursor" metaphor.
 struct BlinkingCaret: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -789,7 +789,7 @@ struct BlinkingCaret: View {
     }
 }
 
-/// Поле живого черновика: слова появляются по мере речи, в конце мигает курсор.
+/// The live draft field: words appear as you speak, a caret blinks at the end.
 struct LiveCaption: View {
     @Environment(\.colorScheme) private var scheme
 
@@ -816,7 +816,7 @@ struct LiveCaption: View {
     }
 }
 
-/// Тонкая линия под вкладками: в покое — разделитель, при записи — уровень микрофона.
+/// A thin line under the tabs: a divider at rest, the microphone level while recording.
 struct AudioLevelHairlineView: View {
     @Environment(\.colorScheme) private var scheme
     let meter: AudioMeter

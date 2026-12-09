@@ -33,30 +33,30 @@ enum Settings {
         set { defaults.set(newValue.rawValue, forKey: "appLanguage") }
     }
 
-    /// "auto" означает автоопределение языка.
+    /// "auto" means automatic language detection.
     static var language: String {
         get { defaults.string(forKey: "language") ?? "en" }
         set { defaults.set(newValue, forKey: "language") }
     }
 
-    /// Коды всех языков, которые умеет выбирать пользователь (без «авто»), в привычном порядке.
+    /// Codes of all languages the user can choose (without "auto"), in the familiar order.
     static let allLanguageCodes: [String] = LanguageOption.allCases.filter { $0 != .auto }.map(\.rawValue)
 
-    /// Языки, из которых выбирает автоопределение. Чем короче список, тем реже модель путает язык.
+    /// The languages auto-detection chooses from. The shorter the list, the less often the model mixes languages up.
     static var autoLanguages: [String] {
         get { normalizedAutoLanguages(defaults.stringArray(forKey: "autoLanguages")) }
         set { defaults.set(normalizedAutoLanguages(newValue), forKey: "autoLanguages") }
     }
 
-    /// Оставляет только известные коды в каноническом порядке; пустой или повреждённый список означает «все».
+    /// Keeps only known codes in canonical order; an empty or corrupted list means "all".
     static func normalizedAutoLanguages(_ raw: [String]?) -> [String] {
         let wanted = Set(raw ?? [])
         let filtered = allLanguageCodes.filter { wanted.contains($0) }
         return filtered.isEmpty ? allLanguageCodes : filtered
     }
 
-    /// Язык, который надо передать распознаванию: выбранный вручную; при автоопределении с единственным
-    /// допустимым языком — он же (определять тогда нечего, и это быстрее); иначе nil — модель решает сама.
+    /// The language to pass to recognition: the one chosen by hand; with auto-detection and a single
+    /// allowed language that one (there is nothing to detect, and it is faster); otherwise nil and the model decides.
     static var dictationLanguageCode: String? {
         if let fixed = LanguageOption(rawValue: language)?.whisperCode { return fixed }
         let allowed = autoLanguages
@@ -78,25 +78,25 @@ enum Settings {
         set { defaults.set(newValue, forKey: "playSounds") }
     }
 
-    /// Живой черновик текста во время записи (стриминг).
+    /// A live text draft while recording (streaming).
     static var livePreview: Bool {
         get { defaults.object(forKey: "livePreview") as? Bool ?? true }
         set { defaults.set(newValue, forKey: "livePreview") }
     }
 
-    /// Подсказка whisper о пунктуации и расстановка знаков в конце фразы.
+    /// The whisper punctuation hint and punctuation at the end of a phrase.
     static var smartPunctuation: Bool {
         get { defaults.object(forKey: "smartPunctuation") as? Bool ?? true }
         set { defaults.set(newValue, forKey: "smartPunctuation") }
     }
 
-    /// Клавиша диктовки (по умолчанию правый ⌘).
+    /// The dictation key (the right ⌘ by default).
     static var hotkey: HotkeyKey {
         get { HotkeyKey(rawValue: defaults.string(forKey: "hotkey") ?? "") ?? .rightCommand }
         set { defaults.set(newValue.rawValue, forKey: "hotkey") }
     }
 
-    /// Сколько хранить историю диктовок на диске: сутки по умолчанию, максимум двое.
+    /// How long to keep the dictation history on disk: a day by default, at most two.
     static var historyRetention: HistoryRetention {
         get {
             guard let raw = defaults.object(forKey: "historyRetention") as? Int else { return .oneDay }
@@ -110,10 +110,10 @@ enum Settings {
         set { defaults.set(newValue, forKey: "modelName") }
     }
 
-    /// Нажатие короче этого порога считается «тапом»: запись продолжается до следующего нажатия.
+    /// A press shorter than this threshold counts as a "tap": recording continues until the next press.
     static let tapThreshold: TimeInterval = 0.35
 
-    /// Предел одной записи. Забытая запись не должна копить гигабайты и вставлять десять минут текста в случайное окно.
+    /// The limit of one recording. A forgotten recording must not pile up gigabytes and insert ten minutes of text into a random window.
     static let maxRecordingSeconds: TimeInterval = 600
 
     static var supportDirectory: URL {
@@ -187,6 +187,6 @@ enum LanguageOption: String, CaseIterable {
         }
     }
 
-    /// nil означает `detectLanguage` в WhisperKit.
+    /// nil means `detectLanguage` in WhisperKit.
     var whisperCode: String? { self == .auto ? nil : rawValue }
 }

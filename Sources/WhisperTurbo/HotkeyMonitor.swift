@@ -1,17 +1,17 @@
 import AppKit
 import CoreGraphics
 
-/// Клавиша диктовки: одна из правых клавиш-модификаторов.
+/// The dictation key: one of the right-hand modifier keys.
 ///
-/// Правые модификаторы выбраны потому, что их почти не используют в сочетаниях,
-/// а `flagsChanged` различает правую и левую клавишу по keyCode.
+/// Right-hand modifiers are chosen because they are rarely used in shortcuts,
+/// and `flagsChanged` tells the right key from the left one by keyCode.
 enum HotkeyKey: String, CaseIterable {
     case rightCommand
     case rightOption
     case rightControl
     case rightShift
 
-    /// Виртуальный код клавиши (kVK_RightCommand и т. д.).
+    /// Virtual key code (kVK_RightCommand etc.).
     var keyCode: Int64 {
         switch self {
         case .rightCommand: return 54
@@ -21,7 +21,7 @@ enum HotkeyKey: String, CaseIterable {
         }
     }
 
-    /// Общий флаг модификатора в событии.
+    /// The shared modifier flag in the event.
     var flag: CGEventFlags {
         switch self {
         case .rightCommand: return .maskCommand
@@ -31,7 +31,7 @@ enum HotkeyKey: String, CaseIterable {
         }
     }
 
-    /// Флаг именно правой клавиши (NX_DEVICER*KEYMASK): отличает правую от левой, когда зажаты обе.
+    /// The flag of the right key specifically (NX_DEVICER*KEYMASK): tells right from left when both are held.
     var deviceMask: UInt64 {
         switch self {
         case .rightCommand: return 0x10
@@ -54,26 +54,26 @@ enum HotkeyKey: String, CaseIterable {
         lang == .en ? "Right \(symbol)" : "Правый \(symbol)"
     }
 
-    /// Все побитовые признаки конкретной стороны: если их нет вовсе, полагаемся на общий флаг.
+    /// All bit flags of a particular side: if there are none, rely on the shared flag.
     static let allDeviceMasks: UInt64 = 0x01 | 0x02 | 0x04 | 0x08 | 0x10 | 0x20 | 0x40 | 0x2000
 }
 
-/// Глобальный слушатель клавиши диктовки (по умолчанию правый ⌘).
+/// A global listener for the dictation key (the right ⌘ by default).
 ///
-/// CGEventTap с опцией `.listenOnly`: приложение ничего не перехватывает у системы,
-/// но видит `flagsChanged` для выбранной клавиши и обычные нажатия клавиш,
-/// чтобы уметь отменять запись (Esc или сочетание «модификатор + клавиша»).
+/// A CGEventTap with the `.listenOnly` option: the app takes nothing from the system,
+/// but sees `flagsChanged` for the chosen key and ordinary key presses,
+/// so it can cancel a recording (Esc or a "modifier + key" combination).
 final class HotkeyMonitor {
     var onPress: (() -> Void)?
-    /// Длительность удержания в секундах.
+    /// Hold duration in seconds.
     var onRelease: ((TimeInterval) -> Void)?
     var onCancel: (() -> Void)?
-    /// Позволяет отменить запись по Esc, когда клавиша ⌘ уже отпущена (режим «тап-тап»).
+    /// Lets Esc cancel a recording when the ⌘ key is already released ("tap-tap" mode).
     var isRecording: (() -> Bool)?
 
     private static let escapeKeyCode: Int64 = 53
 
-    /// Клавиша диктовки. Меняется на лету: текущее нажатие при этом сбрасывается.
+    /// The dictation key. Changes on the fly: any press in progress is reset.
     var key: HotkeyKey = .rightCommand {
         didSet {
             guard key != oldValue else { return }
@@ -153,8 +153,8 @@ final class HotkeyMonitor {
         case .flagsChanged:
             guard event.getIntegerValueField(.keyboardEventKeycode) == key.keyCode else { return }
             let raw = event.flags.rawValue
-            // Если система сообщает сторону клавиши — доверяем ей (так отпускание правой клавиши
-            // видно, даже когда левая такая же ещё зажата); иначе берём общий флаг.
+            // If the system reports the side of the key, trust it (so releasing the right key
+            // is seen even while the same left key is still held); otherwise use the shared flag.
             let pressed = raw & HotkeyKey.allDeviceMasks != 0
                 ? raw & key.deviceMask != 0
                 : event.flags.contains(key.flag)
@@ -178,7 +178,7 @@ final class HotkeyMonitor {
                 DispatchQueue.main.async { self.onCancel?() }
                 return
             }
-            // Модификатор уже зажат, а пользователь нажал что-то ещё — это сочетание клавиш, а не диктовка.
+            // The modifier is already held and the user pressed something else: that is a keyboard shortcut, not dictation.
             if isDown, !cancelledForThisPress {
                 cancelledForThisPress = true
                 DispatchQueue.main.async { self.onCancel?() }

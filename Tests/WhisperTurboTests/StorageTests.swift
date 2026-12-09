@@ -2,7 +2,7 @@ import AppKit
 import XCTest
 @testable import WhisperTurbo
 
-/// История, журнал и буфер обмена: всё, что пишет на диск или трогает чужие данные.
+/// The history, the log and the clipboard: everything that writes to disk or touches other people's data.
 final class StorageTests: XCTestCase {
     private var directory: URL!
 
@@ -16,7 +16,7 @@ final class StorageTests: XCTestCase {
         try? FileManager.default.removeItem(at: directory)
     }
 
-    // MARK: История
+    // MARK: History
 
     private func item(_ text: String, ago: TimeInterval, now: Date) -> RecentTranscription {
         RecentTranscription(text: text, language: "ru", duration: 1, timestamp: now.addingTimeInterval(-ago))
@@ -25,33 +25,33 @@ final class StorageTests: XCTestCase {
     func testRetentionDropsOldPhrasesAndSortsNewestFirst() {
         let now = Date()
         let items = [
-            item("старая", ago: 3 * 24 * 3600, now: now),
-            item("вчера", ago: 20 * 3600, now: now),
-            item("сейчас", ago: 60, now: now)
+            item("old", ago: 3 * 24 * 3600, now: now),
+            item("yesterday", ago: 20 * 3600, now: now),
+            item("now", ago: 60, now: now)
         ]
         let kept = HistoryStore.pruned(items, retention: .oneDay, now: now)
-        XCTAssertEqual(kept.map(\.text), ["сейчас", "вчера"])
+        XCTAssertEqual(kept.map(\.text), ["now", "yesterday"])
 
         let kept2 = HistoryStore.pruned(items, retention: .twoDays, now: now)
-        XCTAssertEqual(kept2.map(\.text), ["сейчас", "вчера"])
+        XCTAssertEqual(kept2.map(\.text), ["now", "yesterday"])
     }
 
     func testRetentionTwoDaysKeepsOneAndAHalfDayOldPhrase() {
         let now = Date()
-        let items = [item("полтора дня", ago: 36 * 3600, now: now)]
+        let items = [item("a day and a half", ago: 36 * 3600, now: now)]
         XCTAssertEqual(HistoryStore.pruned(items, retention: .oneDay, now: now).count, 0)
         XCTAssertEqual(HistoryStore.pruned(items, retention: .twoDays, now: now).count, 1)
     }
 
     func testRetentionOffKeepsOnlyAFewInMemory() {
         let now = Date()
-        let items = (0..<10).map { item("фраза \($0)", ago: Double($0), now: now) }
+        let items = (0..<10).map { item("phrase \($0)", ago: Double($0), now: now) }
         XCTAssertEqual(HistoryStore.pruned(items, retention: .off, now: now).count, HistoryStore.sessionOnlyItems)
     }
 
     func testHistoryIsCappedAtMaxItems() {
         let now = Date()
-        let items = (0..<(HistoryStore.maxItems + 20)).map { item("фраза \($0)", ago: Double($0), now: now) }
+        let items = (0..<(HistoryStore.maxItems + 20)).map { item("phrase \($0)", ago: Double($0), now: now) }
         XCTAssertEqual(HistoryStore.pruned(items, retention: .twoDays, now: now).count, HistoryStore.maxItems)
     }
 
@@ -59,10 +59,10 @@ final class StorageTests: XCTestCase {
         let url = directory.appendingPathComponent("history.json")
         let store = HistoryStore(url: url)
         let now = Date()
-        store.save([item("привет", ago: 10, now: now)], retention: .oneDay)
+        store.save([item("hello", ago: 10, now: now)], retention: .oneDay)
 
         let loaded = store.load(retention: .oneDay)
-        XCTAssertEqual(loaded.map(\.text), ["привет"])
+        XCTAssertEqual(loaded.map(\.text), ["hello"])
 
         let permissions = try FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions] as? Int
         XCTAssertEqual(permissions, 0o600)
@@ -71,7 +71,7 @@ final class StorageTests: XCTestCase {
     func testTurningHistoryOffErasesTheFile() {
         let url = directory.appendingPathComponent("history.json")
         let store = HistoryStore(url: url)
-        store.save([item("секрет", ago: 1, now: Date())], retention: .oneDay)
+        store.save([item("secret", ago: 1, now: Date())], retention: .oneDay)
         XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))
 
         XCTAssertEqual(store.load(retention: .off), [])
@@ -80,7 +80,7 @@ final class StorageTests: XCTestCase {
 
     func testCorruptHistoryStartsOverInsteadOfCrashing() throws {
         let url = directory.appendingPathComponent("history.json")
-        try Data("не json".utf8).write(to: url)
+        try Data("not json".utf8).write(to: url)
         XCTAssertEqual(HistoryStore(url: url).load(retention: .twoDays), [])
     }
 
@@ -106,11 +106,11 @@ final class StorageTests: XCTestCase {
     func testAsyncHistorySaveAndEraseCompleteWithPrivatePermissions() throws {
         let url = directory.appendingPathComponent("history-async.json")
         let store = HistoryStore(url: url)
-        store.saveAsync([item("быстрая запись", ago: 5, now: Date())], retention: .oneDay)
+        store.saveAsync([item("quick write", ago: 5, now: Date())], retention: .oneDay)
         store.flushForTests()
 
         XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))
-        XCTAssertEqual(store.load(retention: .oneDay).map(\.text), ["быстрая запись"])
+        XCTAssertEqual(store.load(retention: .oneDay).map(\.text), ["quick write"])
         let permissions = try FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions] as? Int
         XCTAssertEqual(permissions, 0o600)
 
@@ -127,52 +127,52 @@ final class StorageTests: XCTestCase {
         store.flushForTests()
         try? FileManager.default.removeItem(at: url)
 
-        // Обычный pruneHistory() при открытии окна/поповера не должен перезаписывать диск, если список не менялся.
+        // A plain pruneHistory() when the window/popover opens must not rewrite the disk if the list did not change.
         state.pruneHistory()
         store.flushForTests()
         XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
     }
 
-    // MARK: Журнал
+    // MARK: Log
 
     func testLogNeverContainsDictatedTextAfterRedaction() {
         let legacy = """
-        2026-12-06T10:00:00Z запись удержание
-        2026-12-06T10:00:02Z распознано за 0.61 с (аудио 2.1 с, язык ru): [мой пароль от банка 1234]
-        2026-12-06T10:00:03Z вставлено 25 символов
+        2026-12-06T10:00:00Z recording hold
+        2026-12-06T10:00:02Z transcribed in 0.61 s (audio 2.1 s, language ru): [my bank password 1234]
+        2026-12-06T10:00:03Z inserted 25 characters
         """
         let cleaned = AppLog.redactingDictatedText(in: legacy)
-        XCTAssertFalse(cleaned.contains("пароль"))
-        XCTAssertTrue(cleaned.contains("распознано за 0.61 с (аудио 2.1 с, язык ru): [\(AppLog.redactedPlaceholder)]"))
-        XCTAssertTrue(cleaned.contains("запись удержание"))
-        XCTAssertTrue(cleaned.contains("вставлено 25 символов"))
+        XCTAssertFalse(cleaned.contains("password"))
+        XCTAssertTrue(cleaned.contains("transcribed in 0.61 s (audio 2.1 s, language ru): [\(AppLog.redactedPlaceholder)]"))
+        XCTAssertTrue(cleaned.contains("recording hold"))
+        XCTAssertTrue(cleaned.contains("inserted 25 characters"))
     }
 
     func testRedactionIsIdempotent() {
-        let line = "распознано за 0.5 с (аудио 1.0 с, язык ru): [секрет]"
+        let line = "transcribed in 0.5 s (audio 1.0 s, language ru): [secret]"
         let once = AppLog.redactingDictatedText(in: line)
         XCTAssertEqual(AppLog.redactingDictatedText(in: once), once)
     }
 
     func testLogIsCreatedPrivateAndAppended() throws {
         let url = directory.appendingPathComponent("log.txt")
-        AppLog.write("первая", to: url)
-        AppLog.write("вторая", to: url)
+        AppLog.write("first", to: url)
+        AppLog.write("second", to: url)
 
         let text = try String(contentsOf: url, encoding: .utf8)
-        XCTAssertTrue(text.contains("первая"))
-        XCTAssertTrue(text.contains("вторая"))
+        XCTAssertTrue(text.contains("first"))
+        XCTAssertTrue(text.contains("second"))
         let permissions = try FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions] as? Int
         XCTAssertEqual(permissions, 0o600)
     }
 
     func testAsyncLogWritesLineAfterFlushWithPrivatePermissions() throws {
         let url = directory.appendingPathComponent("log-async.txt")
-        AppLog.writeAsync("фоновая строка", to: url)
+        AppLog.writeAsync("background line", to: url)
         AppLog.flushForTests()
 
         let text = try String(contentsOf: url, encoding: .utf8)
-        XCTAssertTrue(text.contains("фоновая строка"))
+        XCTAssertTrue(text.contains("background line"))
         let permissions = try FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions] as? Int
         XCTAssertEqual(permissions, 0o600)
     }
@@ -182,29 +182,29 @@ final class StorageTests: XCTestCase {
         let filler = Data(repeating: UInt8(ascii: "x"), count: AppLog.maxBytes + 10)
         try filler.write(to: url)
 
-        AppLog.write("после ротации", to: url)
+        AppLog.write("after rotation", to: url)
 
         let archive = AppLog.archiveURL(for: url)
         XCTAssertTrue(FileManager.default.fileExists(atPath: archive.path))
         let fresh = try String(contentsOf: url, encoding: .utf8)
-        XCTAssertTrue(fresh.contains("после ротации"))
+        XCTAssertTrue(fresh.contains("after rotation"))
         XCTAssertLessThan(fresh.utf8.count, 1_000)
     }
 
     func testPrepareRedactsAndLocksDownAnOldLog() throws {
         let url = directory.appendingPathComponent("log.txt")
-        try "распознано за 1 с (аудио 2 с, язык ru): [личное]\n".write(to: url, atomically: true, encoding: .utf8)
+        try "transcribed in 1 s (audio 2 s, language ru): [private]\n".write(to: url, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: url.path)
 
         AppLog.prepare(at: url)
 
         let text = try String(contentsOf: url, encoding: .utf8)
-        XCTAssertFalse(text.contains("личное"))
+        XCTAssertFalse(text.contains("private"))
         let permissions = try FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions] as? Int
         XCTAssertEqual(permissions, 0o600)
     }
 
-    // MARK: Буфер обмена
+    // MARK: Clipboard
 
     private func makePasteboard() -> NSPasteboard {
         NSPasteboard(name: NSPasteboard.Name("WhisperTurboTests-\(UUID().uuidString)"))
@@ -215,30 +215,30 @@ final class StorageTests: XCTestCase {
         defer { pasteboard.releaseGlobally() }
 
         let first = NSPasteboardItem()
-        first.setString("текст", forType: .string)
+        first.setString("text", forType: .string)
         first.setData(Data([1, 2, 3, 4]), forType: NSPasteboard.PasteboardType("com.example.custom"))
         let second = NSPasteboardItem()
-        second.setString("второй", forType: .string)
+        second.setString("second", forType: .string)
         pasteboard.clearContents()
         pasteboard.writeObjects([first, second])
 
-        guard let snapshot = PasteboardSnapshot(of: pasteboard) else { return XCTFail("снимок не создан") }
-        PasteboardSnapshot.placeDictatedText("диктовка", on: pasteboard)
-        XCTAssertEqual(pasteboard.string(forType: .string), "диктовка")
+        guard let snapshot = PasteboardSnapshot(of: pasteboard) else { return XCTFail("snapshot not created") }
+        PasteboardSnapshot.placeDictatedText("dictation", on: pasteboard)
+        XCTAssertEqual(pasteboard.string(forType: .string), "dictation")
 
         snapshot.restore(to: pasteboard)
         let items = pasteboard.pasteboardItems ?? []
         XCTAssertEqual(items.count, 2)
-        XCTAssertEqual(items[0].string(forType: .string), "текст")
+        XCTAssertEqual(items[0].string(forType: .string), "text")
         XCTAssertEqual(items[0].data(forType: NSPasteboard.PasteboardType("com.example.custom")), Data([1, 2, 3, 4]))
-        XCTAssertEqual(items[1].string(forType: .string), "второй")
+        XCTAssertEqual(items[1].string(forType: .string), "second")
     }
 
     func testDictatedTextIsMarkedTransientForClipboardManagers() {
         let pasteboard = makePasteboard()
         defer { pasteboard.releaseGlobally() }
 
-        let count = PasteboardSnapshot.placeDictatedText("привет", on: pasteboard)
+        let count = PasteboardSnapshot.placeDictatedText("hello", on: pasteboard)
         let types = pasteboard.types ?? []
         XCTAssertTrue(types.contains(PasteboardSnapshot.transientType))
         XCTAssertTrue(types.contains(PasteboardSnapshot.autoGeneratedType))
@@ -250,8 +250,8 @@ final class StorageTests: XCTestCase {
         defer { pasteboard.releaseGlobally() }
         pasteboard.clearContents()
 
-        guard let snapshot = PasteboardSnapshot(of: pasteboard) else { return XCTFail("снимок не создан") }
-        PasteboardSnapshot.placeDictatedText("диктовка", on: pasteboard)
+        guard let snapshot = PasteboardSnapshot(of: pasteboard) else { return XCTFail("snapshot not created") }
+        PasteboardSnapshot.placeDictatedText("dictation", on: pasteboard)
         snapshot.restore(to: pasteboard)
         XCTAssertNil(pasteboard.string(forType: .string))
     }
@@ -266,7 +266,7 @@ final class StorageTests: XCTestCase {
         XCTAssertNotNil(PasteboardSnapshot(of: pasteboard, maxBytes: 4_000))
     }
 
-    // MARK: Клавиша диктовки
+    // MARK: Dictation key
 
     func testHotkeyDeviceMasksAreDistinctAndKnown() {
         let masks = HotkeyKey.allCases.map(\.deviceMask)

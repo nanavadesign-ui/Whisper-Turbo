@@ -1,13 +1,13 @@
 import Foundation
 
-/// Одна распознанная фраза в истории.
+/// One recognised phrase in the history.
 struct RecentTranscription: Equatable, Identifiable, Codable {
     var id: UUID
     let text: String
     let language: String
-    /// Сколько секунд заняло распознавание.
+    /// How many seconds recognition took.
     let duration: TimeInterval
-    /// Сколько секунд речи было в записи (0 — неизвестно, у старых записей).
+    /// How many seconds of speech the recording held (0 means unknown, for old entries).
     let audioSeconds: TimeInterval
     let timestamp: Date
 
@@ -28,13 +28,13 @@ struct RecentTranscription: Equatable, Identifiable, Codable {
     }
 }
 
-/// Сколько хранить историю на диске. Максимум — двое суток: фразы бывают личными.
+/// How long to keep the history on disk. At most two days: phrases can be personal.
 enum HistoryRetention: Int, CaseIterable {
     case off = 0
     case oneDay = 1
     case twoDays = 2
 
-    /// Возраст, после которого фраза удаляется. `nil` — на диск не пишем.
+    /// The age after which a phrase is deleted. `nil` means nothing is written to disk.
     var maxAge: TimeInterval? {
         self == .off ? nil : TimeInterval(rawValue) * 24 * 3600
     }
@@ -51,12 +51,12 @@ enum HistoryRetention: Int, CaseIterable {
     }
 }
 
-/// История диктовок: JSON в папке приложения, доступ только владельцу.
-/// `url == nil` — хранилище в памяти (для предпросмотра интерфейса и тестов).
+/// The dictation history: JSON in the app folder, readable only by the owner.
+/// `url == nil` is an in-memory store (for the UI preview and tests).
 final class HistoryStore {
-    /// В памяти и на диске держим не больше стольких фраз.
+    /// No more than this many phrases are kept in memory and on disk.
     static let maxItems = 50
-    /// Сколько фраз держим в памяти, когда хранение на диске выключено.
+    /// How many phrases are kept in memory when on-disk storage is off.
     static let sessionOnlyItems = 3
 
     private let url: URL?
@@ -70,7 +70,7 @@ final class HistoryStore {
         Settings.supportDirectory.appendingPathComponent("history.json")
     }
 
-    /// Фразы не старше срока хранения, новые первыми.
+    /// Phrases not older than the retention, newest first.
     static func pruned(
         _ items: [RecentTranscription],
         retention: HistoryRetention,
@@ -93,7 +93,7 @@ final class HistoryStore {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         guard let items = try? decoder.decode([RecentTranscription].self, from: data) else {
-            log("история повреждена — начинаю заново")
+            log("history is corrupted — starting over")
             erase()
             return []
         }
@@ -141,7 +141,7 @@ final class HistoryStore {
             try data.write(to: url, options: .atomic)
             try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
         } catch {
-            log("не удалось сохранить историю: \(error.localizedDescription)")
+            log("could not save the history: \(error.localizedDescription)")
         }
     }
 
@@ -171,7 +171,7 @@ private enum HistoryDateFormatters {
     }
 }
 
-/// Время фразы для списка: «14:32», «Вчера 14:32», «Пн 14:32».
+/// A phrase's time for the list: "14:32", "Yesterday 14:32", "Mon 14:32".
 func formatHistoryTime(_ date: Date, lang: AppLanguage, now: Date = Date()) -> String {
     let time = formatTimestamp(date)
     let calendar = Calendar.current

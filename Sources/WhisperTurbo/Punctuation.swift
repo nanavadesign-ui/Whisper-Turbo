@@ -1,12 +1,12 @@
 import Foundation
 
-/// Дополнительная расстановка знаков в конце фразы.
+/// Extra punctuation at the end of a phrase.
 ///
-/// Whisper large-v3-turbo регулярно теряет «?» и «!» — особенно на коротких
-/// фразах. Подсказка модели (`promptTokens`) помогает, но не гарантирует
-/// результат, поэтому включаем аккуратную страховку: если в конце нет знака —
-/// ставим точку; если фраза начинается с вопросительного слова (или содержит
-/// «ли») — ставим вопросительный знак даже вместо уже поставленной точки.
+/// Whisper large-v3-turbo regularly loses "?" and "!", especially on short
+/// phrases. The model prompt (`promptTokens`) helps but does not guarantee
+/// the result, so a careful safety net is added: if there is no mark at the end,
+/// a full stop is added; if the phrase starts with a question word (or contains
+/// the Russian particle "ли"), a question mark is put even in place of an already placed full stop.
 enum Punctuation {
     private static let terminal: Set<Character> = [".", "!", "?", "…"]
     private static let closing: Set<Character> = ["\"", "'", "»", "”", "’", ")", "]", "}"]
@@ -19,7 +19,7 @@ enum Punctuation {
             result = first.uppercased() + String(result.dropFirst())
         }
 
-        // Отделяем хвостовые кавычки/скобки: знак должен встать перед ними.
+        // Split off trailing quotes/brackets: the mark must go before them.
         var end = result.endIndex
         var closers = ""
         while end > result.startIndex {
@@ -36,8 +36,9 @@ enum Punctuation {
         let sentence = String(result[..<end])
 
         if terminal.contains(last) {
-            // Точка вместо вопроса — частая ошибка turbo-модели.
-            if last == ".", !sentence.contains(","), isQuestion(sentence, language: language) {
+            // A full stop instead of a question is a common mistake of the turbo model.
+            let tail = lastSentence(of: sentence)
+            if last == ".", !tail.contains(","), isQuestion(tail, language: language) {
                 return String(result[..<lastIndex]) + "?" + String(result[end...])
             }
             return result
@@ -46,8 +47,26 @@ enum Punctuation {
             return result
         }
 
-        let mark = isQuestion(sentence, language: language) ? "?" : "."
+        let mark = isQuestion(lastSentence(of: sentence), language: language) ? "?" : "."
         return sentence + closers + mark
+    }
+
+    /// The last sentence of the text. A question word at the start of the first sentence ("Can we move it? I will send notes.")
+    /// must not turn the end of the whole text into a question. A sentence boundary is a mark and a space after it,
+    /// so "3.5" and abbreviations like "e.g." are not split.
+    static func lastSentence(of sentence: String) -> String {
+        var text = sentence
+        if let last = text.last, terminal.contains(last) { text.removeLast() }
+        var start = text.startIndex
+        var index = text.startIndex
+        while index < text.endIndex {
+            let next = text.index(after: index)
+            if terminal.contains(text[index]), next < text.endIndex, text[next].isWhitespace {
+                start = next
+            }
+            index = next
+        }
+        return String(text[start...]).trimmingCharacters(in: .whitespaces)
     }
 
     private static func isQuestion(_ sentence: String, language: String?) -> Bool {
@@ -55,7 +74,7 @@ enum Punctuation {
         var words = lower.split(whereSeparator: { !$0.isLetter && $0 != "-" }).map(String.init)
         guard !words.isEmpty else { return false }
 
-        // «А ты придёшь?», «Ну что, поехали?» — смотрим на слово после вводного.
+        // Russian "А ты придёшь?" / "Ну что, поехали?": look at the word after the introductory one.
         let leadIns: Set<String> = ["а", "и", "но", "ну", "так", "ой", "ох"]
         if let first = words.first, leadIns.contains(first), words.count > 1 {
             words.removeFirst()
