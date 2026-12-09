@@ -175,7 +175,7 @@ The log does not contain dictated text: only durations, languages, character cou
 swift test
 ```
 
-40 fast tests that need neither a microphone nor the model: punctuation, text cleanup and the hallucination filter, silence trimming, history (retention, permissions, corrupted file), log (text erasing, rotation, permissions), clipboard snapshot on a separate `NSPasteboard`, language choice, key masks.
+45 fast tests that need neither a microphone nor the model: punctuation, text cleanup and the hallucination filter, silence trimming, history (retention, permissions, corrupted file), log (text erasing, rotation, permissions), clipboard snapshot on a separate `NSPasteboard`, language choice, key masks.
 
 ## License
 
