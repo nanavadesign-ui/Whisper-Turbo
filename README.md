@@ -19,11 +19,11 @@ Grab the latest `Whisper-Turbo-macOS.dmg` from the [Releases page](../../release
 ## Build and run
 
 ```bash
-./scripts/build-app.sh
+bash scripts/build-app.sh
 open "build/Whisper Turbo.app"
 ```
 
-To build a disk image: `./scripts/build-dmg.sh` (produces `build/WhisperTurbo.dmg` with the background from `Resources/Promo/`).
+To build a disk image: `bash scripts/build-dmg.sh` (produces `build/WhisperTurbo.dmg` with the background from `Resources/Promo/`).
 
 The first build downloads the WhisperKit package from GitHub. The app is a regular macOS app: Dock icon, menu bar icon, a main window with status and settings, and an interactive menu bar popover (left click: quick settings, one-click language choice, last phrase, start dictation; right click: context menu).
 
