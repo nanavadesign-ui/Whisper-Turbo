@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>WhisperTurbo</AssemblyName>
+    <RootNamespace>WhisperTurbo.App</RootNamespace>
+    <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>1.0.0</Version>
+    <Product>Whisper Turbo</Product>
+    <Description>Voice dictation: hold a key, speak, and the text appears in the active field. Everything is recognised on your computer.</Description>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <SatelliteResourceLanguages>en;ru</SatelliteResourceLanguages>
+    <!-- The Windows-only code is created only on Windows (see WindowsPlatform), so platform warnings are not needed here. -->
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.23" />
+    <PackageReference Include="NAudio.Wasapi" Version="3.3.0" />
+    <!-- Native whisper.cpp libraries: CPU and GPU (Vulkan). The app itself must reference them so they end up in the publish output. -->
+    <PackageReference Include="Whisper.net.Runtime" Version="1.9.1" />
+    <PackageReference Include="Whisper.net.Runtime.Vulkan" Version="1.9.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="WhisperTurbo.UiPreview" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\WhisperTurbo.Core\WhisperTurbo.Core.csproj" />
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+
+  <!--
+    Recognition libraries for other systems (Linux, macOS, ARM, 32-bit) come in the package together with the needed ones
+    and bloat the publish output by hundreds of megabytes. For a Windows x64 build only the matching ones are kept.
+  -->
+  <Target Name="DropForeignRuntimes" AfterTargets="Publish" Condition="'$(RuntimeIdentifier)' == 'win-x64'">
+    <ItemGroup>
+      <ForeignRuntime Include="$(PublishDir)runtimes\linux-arm;$(PublishDir)runtimes\linux-arm64;$(PublishDir)runtimes\linux-x64;$(PublishDir)runtimes\macos-arm64;$(PublishDir)runtimes\macos-x64;$(PublishDir)runtimes\win-arm64;$(PublishDir)runtimes\win-x86;$(PublishDir)runtimes\vulkan\linux-x64" />
+    </ItemGroup>
+    <RemoveDir Directories="@(ForeignRuntime)" />
+    <Delete Files="$(PublishDir)ggml-metal.metal" />
+  </Target>
+
+</Project>

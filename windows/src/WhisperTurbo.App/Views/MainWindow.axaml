@@ -1,0 +1,318 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:WhisperTurbo.App.ViewModels"
+        xmlns:v="using:WhisperTurbo.App.Views"
+        x:Class="WhisperTurbo.App.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="Whisper Turbo"
+        Icon="avares://WhisperTurbo/Assets/AppIcon.ico"
+        Width="560" Height="720" MinWidth="480" MinHeight="560"
+        WindowStartupLocation="CenterScreen">
+
+  <DockPanel>
+    <!-- Top row: tabs on the left, status on the right. The name and icon are not repeated: they are already in the window title. -->
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="24,20,24,0">
+      <ListBox Classes="segmented" ItemsSource="{Binding TabTitles}" SelectedIndex="{Binding TabIndex, Mode=TwoWay}"
+               AutomationProperties.Name="Sections">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" TextWrapping="NoWrap" /></DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+
+      <Border Grid.Column="1" CornerRadius="999" Padding="12,6" Background="{Binding StatusSoftBrush}" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Ellipse Width="8" Height="8" Fill="{Binding StatusBrush}" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding StatusText}" FontWeight="Medium" FontSize="13" TextWrapping="NoWrap" />
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Margin="24,20,24,24" Spacing="16">
+
+        <!-- ============ Dictation ============ -->
+        <StackPanel Spacing="16" IsVisible="{Binding IsDictationTab}">
+
+          <Border Classes="card" Padding="28,32">
+            <StackPanel Spacing="20" HorizontalAlignment="Center">
+
+              <!-- Waiting: show which key to hold -->
+              <StackPanel Spacing="14" IsVisible="{Binding IsIdle}">
+                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center">
+                  <TextBlock Text="{Binding HeroHold}" FontSize="18" VerticalAlignment="Center" TextWrapping="NoWrap" />
+                  <Border Classes="keycap" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding HotkeyTitle}" FontSize="18" FontWeight="SemiBold" TextWrapping="NoWrap" />
+                  </Border>
+                  <TextBlock Text="{Binding HeroAndSpeak}" FontSize="18" VerticalAlignment="Center" TextWrapping="NoWrap" />
+                </StackPanel>
+                <TextBlock Text="{Binding L.HeroTapHint}" Classes="hint" TextAlignment="Center" HorizontalAlignment="Center" />
+              </StackPanel>
+
+              <!-- Recording: sound level and time -->
+              <StackPanel Spacing="12" IsVisible="{Binding IsRecording}" HorizontalAlignment="Center">
+                <v:LevelMeter Level="{Binding Level}" Brush="{Binding StatusBrush}" Width="260" Height="48" HorizontalAlignment="Center" />
+                <TextBlock Text="{Binding RecordingTime}" Classes="num" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                <TextBlock Text="{Binding RecordingCaption}" Classes="hint" HorizontalAlignment="Center" TextAlignment="Center" />
+              </StackPanel>
+
+              <!-- Recognising -->
+              <StackPanel Spacing="12" IsVisible="{Binding IsProcessing}" HorizontalAlignment="Center">
+                <ProgressBar IsIndeterminate="True" Width="220" />
+                <TextBlock Text="{Binding L.Transcribing}" Classes="secondary" HorizontalAlignment="Center" />
+              </StackPanel>
+
+              <Button Classes="primary" Command="{Binding ToggleDictationCommand}" IsEnabled="{Binding PrimaryButtonEnabled}"
+                      Content="{Binding PrimaryButtonText}" HorizontalAlignment="Center" MinWidth="220" />
+            </StackPanel>
+          </Border>
+
+          <!-- Model: appears only when something needs doing with it -->
+          <Border Classes="card" IsVisible="{Binding ShowModelMissing}">
+            <StackPanel Spacing="14">
+              <TextBlock Text="{Binding ModelNeededTitle}" FontSize="16" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding ModelNeededText}" Classes="secondary" />
+              <Button Classes="primary" Command="{Binding DownloadModelCommand}" Content="{Binding DownloadButtonText}" HorizontalAlignment="Left" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card" IsVisible="{Binding ShowModelDownloading}">
+            <StackPanel Spacing="14">
+              <TextBlock Text="{Binding DownloadText}" Classes="num" FontWeight="Medium" />
+              <ProgressBar Minimum="0" Maximum="100" Value="{Binding DownloadPercent}" />
+              <Button Classes="quiet" Command="{Binding CancelDownloadCommand}" Content="{Binding CancelButtonText}" HorizontalAlignment="Left" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card" IsVisible="{Binding ShowModelFailed}">
+            <StackPanel Spacing="14">
+              <TextBlock Text="{Binding ModelFailedTitle}" FontSize="16" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding ModelFailedDetail}" Classes="hint" />
+              <Button Classes="primary" Command="{Binding RetryModelCommand}" Content="{Binding RetryButtonText}" HorizontalAlignment="Left" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card" IsVisible="{Binding ShowModelLoading}">
+            <StackPanel Spacing="12">
+              <TextBlock Text="{Binding ModelLoadingText}" Classes="secondary" />
+              <ProgressBar IsIndeterminate="True" />
+            </StackPanel>
+          </Border>
+
+          <!-- Language: the most frequent setting, so right on the main page -->
+          <Border Classes="card">
+            <StackPanel Spacing="14">
+              <TextBlock Text="{Binding SpeechLanguageTitle}" Classes="section" />
+              <ListBox Classes="segmented" ItemsSource="{Binding LanguageTitles}" SelectedIndex="{Binding SpeechLanguageIndex, Mode=TwoWay}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" TextWrapping="NoWrap" /></DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+
+              <StackPanel Spacing="10" IsVisible="{Binding IsAutoLanguage}">
+                <StackPanel Spacing="2">
+                  <TextBlock Text="{Binding AutoLanguagesTitle}" FontWeight="Medium" />
+                  <TextBlock Text="{Binding AutoLanguagesHint}" Classes="hint" />
+                </StackPanel>
+                <ItemsControl ItemsSource="{Binding AutoLanguageOptions}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:LanguageToggle">
+                      <ToggleButton Classes="chip" IsChecked="{Binding IsChecked, Mode=TwoWay}" Content="{Binding Title}" Margin="0,0,8,8" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <!-- Last phrase -->
+          <Border Classes="card" IsVisible="{Binding HasLastPhrase}">
+            <StackPanel Spacing="10">
+              <TextBlock Text="{Binding LastPhraseMeta}" Classes="hint" />
+              <TextBlock Text="{Binding LastPhrase}" />
+              <Button Classes="quiet" Command="{Binding CopyLastCommand}" Content="{Binding CopyLabel}" HorizontalAlignment="Left" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- ============ Settings ============ -->
+        <StackPanel Spacing="16" IsVisible="{Binding IsSettingsTab}">
+
+          <Border Classes="card">
+            <StackPanel Spacing="4">
+              <TextBlock Text="{Binding SettingsGeneral}" Classes="section" Margin="0,0,0,8" />
+
+              <v:SettingRow Title="{Binding L.AppLanguage}" Hint="{Binding L.AppLanguageHint}">
+                <ListBox Classes="segmented" ItemsSource="{Binding UiLanguageTitles}" SelectedIndex="{Binding UiLanguageIndex, Mode=TwoWay}">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" TextWrapping="NoWrap" /></DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </v:SettingRow>
+
+              <Border Classes="divider" />
+
+              <StackPanel Spacing="10" Margin="0,8,0,8">
+                <StackPanel Spacing="2">
+                  <TextBlock Text="{Binding L.DictationKey}" FontWeight="Medium" />
+                  <TextBlock Text="{Binding L.DictationKeyHint}" Classes="hint" />
+                </StackPanel>
+                <ListBox Classes="segmented" ItemsSource="{Binding HotkeyTitles}" SelectedIndex="{Binding HotkeyIndex, Mode=TwoWay}">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" TextWrapping="NoWrap" /></DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </StackPanel>
+
+              <Border Classes="divider" IsVisible="{Binding CanLaunchAtLogin}" />
+
+              <v:SettingRow Title="{Binding L.LaunchAtLogin}" Hint="{Binding L.LaunchAtLoginHint}" IsVisible="{Binding CanLaunchAtLogin}">
+                <ToggleSwitch IsChecked="{Binding LaunchAtLogin, Mode=TwoWay}" />
+              </v:SettingRow>
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Spacing="4">
+              <TextBlock Text="{Binding SettingsRecognition}" Classes="section" Margin="0,0,0,8" />
+              <v:SettingRow Title="{Binding L.SmartPunctuation}" Hint="{Binding L.SmartPunctuationHint}">
+                <ToggleSwitch IsChecked="{Binding SmartPunctuation, Mode=TwoWay}" />
+              </v:SettingRow>
+              <Border Classes="divider" />
+              <v:SettingRow Title="{Binding L.UseGpu}" Hint="{Binding L.UseGpuHint}">
+                <ToggleSwitch IsChecked="{Binding UseGpu, Mode=TwoWay}" />
+              </v:SettingRow>
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Spacing="4">
+              <TextBlock Text="{Binding SettingsModel}" Classes="section" Margin="0,0,0,8" />
+              <ItemsControl ItemsSource="{Binding Models}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ModelOptionViewModel">
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,2">
+                      <Button Classes="quiet" Background="Transparent" BorderThickness="0" Padding="0,10" HorizontalContentAlignment="Stretch"
+                              Command="{Binding SelectCommand}">
+                        <Grid ColumnDefinitions="Auto,*" HorizontalAlignment="Stretch">
+                          <RadioButton GroupName="model" IsChecked="{Binding IsSelected, Mode=OneWay}" IsHitTestVisible="False" Focusable="False" MinWidth="0" Padding="0" Margin="0,0,10,0" VerticalAlignment="Top" />
+                          <StackPanel Grid.Column="1" Spacing="2">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                              <TextBlock Text="{Binding Title}" FontWeight="Medium" />
+                              <TextBlock Text="{Binding SizeText}" Classes="hint num" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding Note}" Classes="hint" />
+                            <TextBlock Text="{Binding StatusText}" Classes="hint" Foreground="{DynamicResource Accent}" />
+                          </StackPanel>
+                        </Grid>
+                      </Button>
+                      <Button Grid.Column="1" Classes="quiet" Content="{Binding DownloadLabel}" Command="{Binding DownloadCommand}"
+                              IsVisible="{Binding NeedsDownload}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Spacing="4">
+              <TextBlock Text="{Binding SettingsBehavior}" Classes="section" Margin="0,0,0,8" />
+              <StackPanel Spacing="10" Margin="0,0,0,8">
+                <StackPanel Spacing="2">
+                  <TextBlock Text="{Binding L.Insertion}" FontWeight="Medium" />
+                  <TextBlock Text="{Binding InsertionHint}" Classes="hint" />
+                </StackPanel>
+                <ListBox Classes="segmented" ItemsSource="{Binding InsertModeTitles}" SelectedIndex="{Binding InsertModeIndex, Mode=TwoWay}">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" TextWrapping="NoWrap" /></DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </StackPanel>
+              <Border Classes="divider" />
+              <v:SettingRow Title="{Binding L.TrailingSpace}" Hint="{Binding L.TrailingSpaceHint}">
+                <ToggleSwitch IsChecked="{Binding AppendSpace, Mode=TwoWay}" />
+              </v:SettingRow>
+              <Border Classes="divider" />
+              <v:SettingRow Title="{Binding L.Sounds}" Hint="{Binding L.SoundsHint}">
+                <ToggleSwitch IsChecked="{Binding PlaySounds, Mode=TwoWay}" />
+              </v:SettingRow>
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Spacing="4">
+              <TextBlock Text="{Binding SettingsHistory}" Classes="section" Margin="0,0,0,8" />
+              <v:SettingRow Title="{Binding L.KeepHistory}" Hint="{Binding HistoryKeptText}">
+                <ListBox Classes="segmented" ItemsSource="{Binding RetentionTitles}" SelectedIndex="{Binding RetentionIndex, Mode=TwoWay}">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" TextWrapping="NoWrap" /></DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </v:SettingRow>
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Spacing="4">
+              <TextBlock Text="{Binding SettingsDiagnostics}" Classes="section" Margin="0,0,0,8" />
+              <v:SettingRow Title="{Binding TestInsertTitle}" Hint="{Binding TestInsertHint}">
+                <Button Classes="quiet" Command="{Binding TestInsertCommand}" Content="{Binding TestInsertButton}" MinWidth="88" />
+              </v:SettingRow>
+              <Border Classes="divider" />
+              <v:SettingRow Title="{Binding OpenLogTitle}" Hint="{Binding OpenLogHint}">
+                <Button Classes="quiet" Command="{Binding OpenLogCommand}" Content="{Binding OpenText}" MinWidth="88" />
+              </v:SettingRow>
+              <Border Classes="divider" />
+              <v:SettingRow Title="{Binding OpenFolderTitle}" Hint="{Binding OpenFolderHint}">
+                <Button Classes="quiet" Command="{Binding OpenFolderCommand}" Content="{Binding OpenText}" MinWidth="88" />
+              </v:SettingRow>
+            </StackPanel>
+          </Border>
+
+          <TextBlock Text="{Binding AboutText}" Classes="hint" HorizontalAlignment="Center" />
+        </StackPanel>
+
+        <!-- ============ History ============ -->
+        <StackPanel Spacing="16" IsVisible="{Binding IsHistoryTab}">
+
+          <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasHistory}">
+            <StackPanel Spacing="2" VerticalAlignment="Center">
+              <TextBlock Text="{Binding HistoryCountText}" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding HistoryKeptText}" Classes="hint" />
+            </StackPanel>
+            <Button Grid.Column="1" Classes="quiet" Command="{Binding ClearHistoryCommand}" Content="{Binding ClearHistoryLabel}" />
+          </Grid>
+
+          <ItemsControl ItemsSource="{Binding HistoryItems}" IsVisible="{Binding HasHistory}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:HistoryItemViewModel">
+                <Border Classes="card" Padding="16">
+                  <StackPanel Spacing="10">
+                    <TextBlock Text="{Binding Meta}" Classes="hint num" />
+                    <SelectableTextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <Button Classes="quiet" Command="{Binding InsertAgainCommand}" Content="{Binding InsertAgainLabel}" />
+                      <Button Classes="quiet" Command="{Binding CopyCommand}" Content="{Binding CopyLabel}" />
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <StackPanel Spacing="6" HorizontalAlignment="Center" Margin="0,64,0,0" IsVisible="{Binding IsHistoryEmpty}">
+            <TextBlock Text="{Binding EmptyHistoryTitle}" FontSize="16" FontWeight="SemiBold" TextAlignment="Center" />
+            <TextBlock Text="{Binding EmptyHistoryHint}" Classes="hint" TextAlignment="Center" />
+          </StackPanel>
+        </StackPanel>
+
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

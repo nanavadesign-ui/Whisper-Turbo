@@ -1,0 +1,27 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:v="using:WhisperTurbo.App.Views"
+        x:Class="WhisperTurbo.App.Views.HudWindow"
+        SystemDecorations="None"
+        Background="Transparent"
+        TransparencyLevelHint="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        CanResize="False"
+        SizeToContent="Manual"
+        Focusable="False"
+        IsHitTestVisible="False"
+        Title="Whisper Turbo">
+
+  <!-- The bar over the screen: dark in any theme so it reads the same on any background. The margin around it is left for the shadow. -->
+  <Border x:Name="Root" Margin="24" Padding="20,12" CornerRadius="999" Background="{DynamicResource HudBg}"
+          BorderBrush="#26FFFFFF" BorderThickness="1" BoxShadow="0 8 28 0 #66000000">
+    <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+      <Ellipse x:Name="Dot" Width="10" Height="10" VerticalAlignment="Center" />
+      <v:LevelMeter x:Name="Meter" Width="72" Height="22" BarCount="14" VerticalAlignment="Center" Brush="#FFFFFFFF" />
+      <ProgressBar x:Name="Spinner" IsIndeterminate="True" Width="56" Foreground="#FFFFFFFF" Background="#33FFFFFF" VerticalAlignment="Center" />
+      <TextBlock x:Name="Label" Foreground="#FFFFFFFF" FontSize="15" FontWeight="Medium" MaxWidth="460" TextWrapping="Wrap" VerticalAlignment="Center" />
+    </StackPanel>
+  </Border>
+</Window>

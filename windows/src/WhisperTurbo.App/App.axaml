@@ -1,0 +1,69 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="WhisperTurbo.App.App"
+             RequestedThemeVariant="Default">
+
+  <Application.Styles>
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <!-- One signature accent (violet) for switches, selected items and the main button. -->
+        <ColorPaletteResources x:Key="Light" Accent="#6B45F0" RegionColor="#F6F5FA" />
+        <ColorPaletteResources x:Key="Dark" Accent="#8F6BFF" RegionColor="#15121F" />
+      </FluentTheme.Palettes>
+    </FluentTheme>
+    <StyleInclude Source="avares://WhisperTurbo/Theme/Theme.axaml" />
+  </Application.Styles>
+
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Dark">
+          <Color x:Key="WindowBgColor">#15121F</Color>
+          <SolidColorBrush x:Key="WindowBg" Color="#15121F" />
+          <SolidColorBrush x:Key="CardBg" Color="#1E1A2D" />
+          <SolidColorBrush x:Key="CardBorder" Color="#2D2842" />
+          <SolidColorBrush x:Key="Divider" Color="#2D2842" />
+          <SolidColorBrush x:Key="TextPrimary" Color="#F3F1FA" />
+          <SolidColorBrush x:Key="TextSecondary" Color="#B0ABC4" />
+          <SolidColorBrush x:Key="TextTertiary" Color="#847F9B" />
+          <SolidColorBrush x:Key="Accent" Color="#8F6BFF" />
+          <SolidColorBrush x:Key="AccentHover" Color="#A184FF" />
+          <SolidColorBrush x:Key="AccentPressed" Color="#7B57EE" />
+          <SolidColorBrush x:Key="AccentSoft" Color="#2B2250" />
+          <SolidColorBrush x:Key="OnAccent" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="SegmentBg" Color="#241F37" />
+          <SolidColorBrush x:Key="SegmentActiveBg" Color="#3A2F66" />
+          <SolidColorBrush x:Key="SegmentHoverBg" Color="#2D2745" />
+          <SolidColorBrush x:Key="KeycapBg" Color="#2A2442" />
+          <SolidColorBrush x:Key="KeycapBorder" Color="#4A3F7A" />
+          <SolidColorBrush x:Key="DisabledBg" Color="#2D2842" />
+          <SolidColorBrush x:Key="DisabledText" Color="#6F6A86" />
+          <SolidColorBrush x:Key="HudBg" Color="#EE1B1729" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Light">
+          <Color x:Key="WindowBgColor">#F6F5FA</Color>
+          <SolidColorBrush x:Key="WindowBg" Color="#F6F5FA" />
+          <SolidColorBrush x:Key="CardBg" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="CardBorder" Color="#E5E2EF" />
+          <SolidColorBrush x:Key="Divider" Color="#E5E2EF" />
+          <SolidColorBrush x:Key="TextPrimary" Color="#1B1730" />
+          <SolidColorBrush x:Key="TextSecondary" Color="#585372" />
+          <SolidColorBrush x:Key="TextTertiary" Color="#8A86A0" />
+          <SolidColorBrush x:Key="Accent" Color="#6B45F0" />
+          <SolidColorBrush x:Key="AccentHover" Color="#7C5AF3" />
+          <SolidColorBrush x:Key="AccentPressed" Color="#5B37DB" />
+          <SolidColorBrush x:Key="AccentSoft" Color="#ECE7FE" />
+          <SolidColorBrush x:Key="OnAccent" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="SegmentBg" Color="#EBE8F5" />
+          <SolidColorBrush x:Key="SegmentActiveBg" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="SegmentHoverBg" Color="#E2DEF0" />
+          <SolidColorBrush x:Key="KeycapBg" Color="#F1EDFF" />
+          <SolidColorBrush x:Key="KeycapBorder" Color="#C9BDF7" />
+          <SolidColorBrush x:Key="DisabledBg" Color="#E5E2EF" />
+          <SolidColorBrush x:Key="DisabledText" Color="#A5A1B8" />
+          <SolidColorBrush x:Key="HudBg" Color="#EE1B1729" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+</Application>

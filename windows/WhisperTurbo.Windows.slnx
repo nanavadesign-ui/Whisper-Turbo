@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/WhisperTurbo.App/WhisperTurbo.App.csproj" />
+    <Project Path="src/WhisperTurbo.Core/WhisperTurbo.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/WhisperTurbo.Core.Tests/WhisperTurbo.Core.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/" />
+  <Folder Name="/tools/UiPreview/">
+    <Project Path="tools/UiPreview/WhisperTurbo.UiPreview.csproj" />
+  </Folder>
+</Solution>
