@@ -112,8 +112,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" assets/* \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "Whisper Turbo ${GITHUB_REF_NAME#v}" \
-            --generate-notes \
-            --notes "**macOS:** download \`WhisperTurbo-macOS.dmg\` and drag the app to Applications. **Windows:** run \`WhisperTurbo-Windows-Setup.exe\` (or unpack \`WhisperTurbo-Windows-portable.zip\`). First launch and FAQ: [README](https://github.com/${GITHUB_REPOSITORY}#readme)."
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # The release was already created in the GitHub web interface: just attach the files.
+            gh release upload "$GITHUB_REF_NAME" assets/* --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" assets/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "Whisper Turbo ${GITHUB_REF_NAME#v}" \
+              --generate-notes \
+              --notes "**macOS:** download \`WhisperTurbo-macOS.dmg\` and drag the app to Applications. **Windows:** run \`WhisperTurbo-Windows-Setup.exe\` (or unpack \`WhisperTurbo-Windows-portable.zip\`). First launch and FAQ: [README](https://github.com/${GITHUB_REPOSITORY}#readme)."
+          fi
