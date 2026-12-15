@@ -71,9 +71,14 @@ public sealed class Strings
     public string DownloadModel => T("Download", "Скачать");
     public string CancelDownload => T("Cancel", "Отмена");
     public string RetryDownload => T("Try again", "Повторить");
+    public string DownloadOffline => T(
+        "What was downloaded is kept: the download continues by itself when the connection is back, or press Try again.",
+        "Скачанное сохранено: загрузка продолжится сама, когда сеть появится, или нажмите «Повторить».");
     public string DownloadingFmt(int percent, string done, string total) => T(
         $"Downloading… {percent}% ({done} of {total})", $"Скачиваю… {percent}% ({done} из {total})");
     public string ModelFailedTitle => T("The model didn't load", "Модель не загрузилась");
+    public string ModelOfflineTitle => T("No internet connection", "Нет подключения к интернету");
+    public string StatusOffline => T("Offline", "Нет сети");
     public string ModelLoadingText => T("Loading the model into memory…", "Загружаю модель в память…");
     public string SlowHint => T(
         "Slow? Pick a faster model in Settings.", "Долго? Выберите модель попроще в настройках.");

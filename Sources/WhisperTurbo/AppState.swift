@@ -107,6 +107,8 @@ final class AppState: ObservableObject {
     var onReconnectHotkey: () -> Void = {}
     var onTestInsert: () -> Void = {}
     var onRestart: () -> Void = {}
+    /// Load the model again (after a failure or without network).
+    var onRetryModel: () -> Void = {}
     var onQuit: () -> Void = {}
     /// ⌘Q and Ctrl+Q: close the windows and remove the Dock icon while dictation keeps working.
     var onGoToBackground: () -> Void = {}

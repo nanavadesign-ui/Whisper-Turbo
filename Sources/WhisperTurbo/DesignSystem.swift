@@ -34,7 +34,7 @@ extension Font {
 // MARK: - App status (one logic for the header, the popover and the scene)
 
 enum StatusTone {
-    case ready, loading, working, warning, error, recording
+    case ready, loading, working, warning, error, recording, offline
 }
 
 extension AppState {
@@ -42,15 +42,20 @@ extension AppState {
         if isRecording { return .recording }
         if isProcessing { return .working }
         if case .failed = modelStatus { return .error }
+        if modelStatus == .offline { return .offline }
         if !allPermissionsGranted || !hotkeyConnected { return .warning }
         return modelStatus == .ready ? .ready : .loading
     }
 
     var statusText: String {
+        if case .downloading(let done, let total) = modelStatus, statusTone == .loading {
+            return l10n.statusDownloading(L10n.percent(done, total))
+        }
         switch statusTone {
         case .recording: return l10n.statusRecording
         case .working: return l10n.statusTranscribing
         case .error: return l10n.statusError
+        case .offline: return l10n.statusOffline
         case .warning: return l10n.statusPermissions
         case .loading: return l10n.statusLoading
         case .ready: return l10n.statusReady
@@ -71,7 +76,7 @@ struct StatusDot: View {
         switch tone {
         case .ready: return BrandPalette.success(for: scheme)
         case .loading, .working: return BrandPalette.accent(for: scheme)
-        case .warning: return BrandPalette.warning(for: scheme)
+        case .warning, .offline: return BrandPalette.warning(for: scheme)
         case .error, .recording: return BrandPalette.destructive(for: scheme)
         }
     }
@@ -144,7 +149,7 @@ struct StatusLine: View {
                             .foregroundStyle(Color.secondary)
                     }
                 }
-                if showsModel && state.statusTone != .warning && state.statusTone != .error {
+                if showsModel && state.statusTone != .warning && state.statusTone != .error && state.statusTone != .offline {
                     Text("·")
                         .font(.brandSecondary)
                         .foregroundStyle(Color.secondary.opacity(0.6))
@@ -204,6 +209,60 @@ struct ModelLoadingCaption: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
+        }
+    }
+}
+
+/// A thin rounded progress bar in the brand colours.
+struct BrandProgressBar: View {
+    @Environment(\.colorScheme) private var scheme
+    let fraction: Double
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.primary.opacity(scheme == .dark ? 0.14 : 0.10))
+                Capsule()
+                    .fill(BrandPalette.fill(for: scheme))
+                    .frame(width: max(6, proxy.size.width * fraction))
+            }
+        }
+        .accessibilityElement()
+        .accessibilityValue("\(Int(fraction * 100))%")
+    }
+}
+
+/// The one-time download of the model: a real progress bar instead of a stopwatch.
+struct ModelDownloadCaption: View {
+    let done: Int64
+    let total: Int64
+    let l10n: L10n
+
+    private var fraction: Double { total > 0 ? min(1, max(0, Double(done) / Double(total))) : 0 }
+
+    var body: some View {
+        VStack(spacing: 6) {
+            HStack(spacing: BrandSpace.s) {
+                Text(l10n.stageDownloadingTitle)
+                    .font(.brandBodyMedium)
+                Text("\(L10n.percent(done, total))%")
+                    .font(.brandMono)
+                    .monospacedDigit()
+                    .foregroundStyle(Color.secondary)
+            }
+            BrandProgressBar(fraction: fraction)
+                .frame(width: 220, height: 6)
+            if total > 0 {
+                Text(l10n.downloadAmount(done, total))
+                    .font(.brandSecondary)
+                    .monospacedDigit()
+                    .foregroundStyle(Color.secondary)
+            }
+            Text(l10n.stageDownloadingHint)
+                .font(.brandSecondary)
+                .foregroundStyle(Color.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

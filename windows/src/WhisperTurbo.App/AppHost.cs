@@ -1,3 +1,4 @@
+using System.Net.NetworkInformation;
 using Avalonia.Threading;
 using WhisperTurbo.App.Platform;
 using WhisperTurbo.Core;
@@ -84,6 +85,9 @@ public sealed class AppHost : IDisposable
     public DownloadProgress Progress { get; internal set; }
     public string? DownloadError { get; internal set; }
 
+    /// <summary>The download stopped because there is no connection (it carries on by itself when the connection is back).</summary>
+    public bool DownloadOffline { get; internal set; }
+
     /// <summary>Whether the window or the icon needs redrawing: the recording, model or settings state changed.</summary>
     public event Action? StateChanged;
 
@@ -133,9 +137,12 @@ public sealed class AppHost : IDisposable
         model ??= ModelCatalog.Find(Settings.ModelId) ?? ModelCatalog.All[0];
         if (DownloadPhase == DownloadPhase.Downloading) return;
 
+        StopWaitingForNetwork();
+        _lastDownloadAttempt = DateTime.UtcNow;
         _downloadCancel = new CancellationTokenSource();
         DownloadPhase = DownloadPhase.Downloading;
         DownloadError = null;
+        DownloadOffline = false;
         Progress = new DownloadProgress(0, model.SizeBytes);
         Engine.MarkDownloading();
         StateChanged?.Invoke();
@@ -165,9 +172,12 @@ public sealed class AppHost : IDisposable
         catch (Exception ex)
         {
             DownloadPhase = DownloadPhase.Failed;
-            DownloadError = ex.Message;
+            DownloadError = DownloadFailure.Describe(ex, L);
+            DownloadOffline = DownloadFailure.IsNetwork(ex);
             Engine.RefreshInstalledState();
             AppLog.Write("download failed: " + ex.Message);
+            // The part already received is kept: carry on by itself as soon as there is a connection again.
+            if (DownloadFailure.IsNetwork(ex)) WaitForNetworkToResume(model);
         }
         finally
         {
@@ -178,6 +188,37 @@ public sealed class AppHost : IDisposable
     }
 
     public void CancelDownload() => _downloadCancel?.Cancel();
+
+    private ModelInfo? _resumeModel;
+    private DateTime _lastDownloadAttempt = DateTime.MinValue;
+
+    private void WaitForNetworkToResume(ModelInfo model)
+    {
+        if (_resumeModel is null) NetworkChange.NetworkAvailabilityChanged += OnNetworkAvailabilityChanged;
+        _resumeModel = model;
+    }
+
+    private void StopWaitingForNetwork()
+    {
+        if (_resumeModel is null) return;
+        NetworkChange.NetworkAvailabilityChanged -= OnNetworkAvailabilityChanged;
+        _resumeModel = null;
+    }
+
+    private void OnNetworkAvailabilityChanged(object? sender, NetworkAvailabilityEventArgs e)
+    {
+        if (!e.IsAvailable) return;
+        Dispatcher.UIThread.Post(() =>
+        {
+            // A network that has just come up is often not usable yet: do not retry more often than every few seconds.
+            if (_resumeModel is { } model && DownloadPhase == DownloadPhase.Failed
+                && (DateTime.UtcNow - _lastDownloadAttempt).TotalSeconds > 5)
+            {
+                AppLog.Write("the network is back — resuming the model download");
+                _ = DownloadModelAsync(model);
+            }
+        });
+    }
 
     // MARK: Settings
 
@@ -235,6 +276,7 @@ public sealed class AppHost : IDisposable
 
     public void Dispose()
     {
+        StopWaitingForNetwork();
         _downloadCancel?.Cancel();
         _hook.Dispose();
         Engine.Dispose();

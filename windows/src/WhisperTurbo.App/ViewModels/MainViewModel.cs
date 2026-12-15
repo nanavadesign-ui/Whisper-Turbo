@@ -144,7 +144,8 @@ public sealed class MainViewModel : ObservableObject
                 case DictationPhase.Processing: return (StatusKind.Busy, _l.StatusProcessing);
             }
             if (!_host.HotkeyAvailable) return (StatusKind.Warning, _l.HudHotkeyFailed);
-            if (_host.DownloadPhase == DownloadPhase.Failed) return (StatusKind.Warning, _l.StatusFailed);
+            if (_host.DownloadPhase == DownloadPhase.Failed)
+                return (StatusKind.Warning, _host.DownloadOffline ? _l.StatusOffline : _l.StatusFailed);
             return _host.Engine.State switch
             {
                 EngineState.Missing => (StatusKind.Warning, _l.StatusMissing),
@@ -270,7 +271,7 @@ public sealed class MainViewModel : ObservableObject
     public string DownloadButtonText => $"{_l.DownloadModel} · {Size(CurrentModel)}";
     public string RetryButtonText => _l.RetryDownload;
     public string CancelButtonText => _l.CancelDownload;
-    public string ModelFailedTitle => _l.ModelFailedTitle;
+    public string ModelFailedTitle => _host.DownloadPhase == DownloadPhase.Failed && _host.DownloadOffline ? _l.ModelOfflineTitle : _l.ModelFailedTitle;
     public string ModelFailedDetail => _host.DownloadError ?? _host.Engine.FailureMessage ?? "";
     public string ModelLoadingText => _l.ModelLoadingText;
 

@@ -1,4 +1,5 @@
 import Foundation
+import Network
 import WhisperKit
 
 /// A recognition result together with the detected language.
@@ -18,14 +19,20 @@ final class Transcriber {
     enum Status: Equatable {
         case unloaded
         case loading
+        /// The one-time download of the model: bytes done and the total.
+        case downloading(done: Int64, total: Int64)
         case ready
+        /// The model is not on the disk yet and there is no network to fetch it; loading is retried by itself.
+        case offline
         case failed(String)
 
         var title: String {
             switch self {
             case .unloaded: return "model not loaded"
             case .loading: return "loading the model…"
+            case .downloading(let done, let total): return "downloading the model (\(done) of \(total) bytes)"
             case .ready: return "ready"
+            case .offline: return "no network — the model has not been downloaded yet"
             case .failed(let message): return "error: \(message)"
             }
         }
@@ -91,48 +98,149 @@ final class Transcriber {
 
     /// Loads the model (on first launch it downloads ~630 MB).
     /// Repeated calls wait for a load already in progress instead of returning at once.
-    func prepare() async {
+    ///
+    /// `announcing: false` is for retries in the background: while the model is missing for lack of a network,
+    /// the window keeps saying so instead of flashing "loading" every few minutes.
+    func prepare(announcing: Bool = true) async {
         if isReady { return }
         if let loadTask = lock.withLock({ loadTask }) {
             await loadTask.value
             return
         }
-        let task = Task.detached(priority: .userInitiated) { await self.load() }
+        let task = Task.detached(priority: .userInitiated) { await self.load(announcing: announcing) }
         lock.withLock { loadTask = task }
         await task.value
         lock.withLock { loadTask = nil }
     }
 
-    private func load() async {
-        setStatus(.loading)
+    /// The WhisperKit configuration: the model is always read from a folder on the disk, so loading never touches the network.
+    /// (Left to itself WhisperKit asks the server even when the files are there, and that fails offline.)
+    private func makeConfig(folder: URL) -> WhisperKitConfig {
+        // Set computeOptions explicitly for the Neural Engine and turn prewarm off:
+        // prewarm ran load -> unload -> load for nothing when the CoreML cache was warm.
+        let computeOptions = ModelComputeOptions(
+            melCompute: .cpuAndGPU,
+            audioEncoderCompute: .cpuAndNeuralEngine,
+            textDecoderCompute: .cpuAndNeuralEngine
+        )
+        return WhisperKitConfig(
+            model: modelName,
+            downloadBase: Settings.supportDirectory,
+            modelFolder: folder.path,
+            computeOptions: computeOptions,
+            verbose: false,
+            logLevel: .error,
+            prewarm: false,
+            load: true,
+            download: false
+        )
+    }
+
+    /// Downloads the model, reporting the progress (at most a few times a second).
+    private func downloadModel() async throws -> URL {
+        let reporter = DownloadReporter { [weak self] done, total in
+            self?.setStatus(.downloading(done: done, total: total))
+        }
+        log("downloading the model")
+        return try await WhisperKit.download(
+            variant: modelName,
+            downloadBase: Settings.supportDirectory,
+            progressCallback: { progress in reporter.report(progress) }
+        )
+    }
+
+    private func load(announcing: Bool) async {
+        if announcing || status != .offline { setStatus(.loading) }
         let started = Date()
+        let local = LocalModel.folder(modelName: modelName, supportDirectory: Settings.supportDirectory)
 
         do {
-            // Set computeOptions explicitly for the Neural Engine and turn prewarm off:
-            // prewarm ran load -> unload -> load for nothing when the CoreML cache was warm.
-            let computeOptions = ModelComputeOptions(
-                melCompute: .cpuAndGPU,
-                audioEncoderCompute: .cpuAndNeuralEngine,
-                textDecoderCompute: .cpuAndNeuralEngine
-            )
-            let config = WhisperKitConfig(
-                model: modelName,
-                downloadBase: Settings.supportDirectory,
-                computeOptions: computeOptions,
-                verbose: false,
-                logLevel: .error,
-                prewarm: false,
-                load: true,
-                download: true
-            )
-            let kit = try await WhisperKit(config)
+            let kit: WhisperKit
+            if let local {
+                do {
+                    kit = try await WhisperKit(makeConfig(folder: local))
+                } catch {
+                    // Damaged files: fetch them again (this needs the network).
+                    log("the model on disk failed to load (\(error)) — downloading it again")
+                    let fresh = try await downloadModel()
+                    setStatus(.loading)
+                    kit = try await WhisperKit(makeConfig(folder: fresh))
+                }
+            } else {
+                let folder = try await downloadModel()
+                setStatus(.loading)
+                kit = try await WhisperKit(makeConfig(folder: folder))
+            }
             lock.withLock { pipe = kit }
+            stopWatchingNetwork()
             setStatus(.ready)
-            log("model ready in \(String(format: "%.1f", Date().timeIntervalSince(started))) s")
+            log("model ready in \(String(format: "%.1f", Date().timeIntervalSince(started))) s\(local == nil ? " (downloaded)" : "")")
         } catch {
-            setStatus(.failed(error.localizedDescription))
             log("model failed to load: \(error)")
+            if LocalModel.isNetworkFailure(error) {
+                setStatus(.offline)
+                watchNetworkForRetry()
+            } else {
+                setStatus(.failed(error.localizedDescription))
+            }
         }
+    }
+
+    // MARK: - Recovery without the network
+
+    private var pathMonitor: NWPathMonitor?
+    private var retryTask: Task<Void, Never>?
+    private var lastLoadAttempt = Date.distantPast
+
+    /// While the model cannot be fetched: load again as soon as the network is back, and now and then anyway
+    /// (a Wi-Fi that is up but not yet usable reports "connected" too early).
+    private func watchNetworkForRetry() {
+        let alreadyWatching = lock.withLock { () -> Bool in
+            lastLoadAttempt = Date()
+            return pathMonitor != nil
+        }
+        guard !alreadyWatching else { return }
+
+        let monitor = NWPathMonitor()
+        monitor.pathUpdateHandler = { [weak self] path in
+            guard path.status == .satisfied, let self else { return }
+            self.retryIfOffline(minimumPause: 10)
+        }
+        monitor.start(queue: DispatchQueue(label: "com.whisperturbo.network", qos: .utility))
+
+        let task = Task.detached(priority: .utility) { [weak self] in
+            var pause: UInt64 = 30
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: pause * 1_000_000_000)
+                guard let self, !Task.isCancelled else { return }
+                self.retryIfOffline(minimumPause: 0)
+                pause = min(pause * 2, 600)
+            }
+        }
+        lock.withLock {
+            pathMonitor = monitor
+            retryTask = task
+        }
+    }
+
+    private func stopWatchingNetwork() {
+        let (monitor, task) = lock.withLock { () -> (NWPathMonitor?, Task<Void, Never>?) in
+            defer { pathMonitor = nil; retryTask = nil }
+            return (pathMonitor, retryTask)
+        }
+        monitor?.cancel()
+        task?.cancel()
+    }
+
+    private func retryIfOffline(minimumPause: TimeInterval) {
+        let shouldRetry = lock.withLock { () -> Bool in
+            guard currentStatus == .offline, Date().timeIntervalSince(lastLoadAttempt) >= minimumPause else { return false }
+            lastLoadAttempt = Date()
+            return true
+        }
+        guard shouldRetry else { return }
+        log("retrying to load the model")
+        Task.detached(priority: .utility) { [self] in await prepare(announcing: false) }
     }
 
     /// `language == nil` means the language is detected inside the same pass (one encoder, no separate

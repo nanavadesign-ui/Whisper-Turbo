@@ -140,6 +140,12 @@ record → release → insert chain.
 
 ## Reliability
 
+- **Works with no network once the model is on disk.** The model is read straight from its folder (`LocalModel`), never through the
+  download layer, which asks the server even when every file is present and fails offline. Only the very first start needs the
+  internet. The first-run download shows a real progress bar (bytes and percent); without a connection the window says "No internet
+  connection" and the app loads again by itself as soon as the network is back (`NWPathMonitor`, plus a timer with a growing pause), or
+  immediately on "Try again" or on the next press of the dictation key. A half-downloaded or damaged model is fetched again; files
+  that merely fail to load are never mistaken for a missing network (`LocalModel.isNetworkFailure`).
 - **Recording limit: 10 minutes** (`Settings.maxRecordingSeconds`). A forgotten recording stops by itself, is recognised and goes to the
   history and the clipboard instead of being inserted into a random window; the bar says "10-minute limit — text copied. Press ⌘V".
 - **Microphone changes on the fly.** Each recording creates a fresh `AVAudioEngine`, so it always sees the current input (headphones,

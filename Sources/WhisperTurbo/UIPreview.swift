@@ -191,6 +191,10 @@ enum UIPreview {
             s.modelStatus = .loading
             s.modelLoadStartedAt = Date().addingTimeInterval(-95)
         }
+        main("main-downloading") { s in s.modelStatus = .downloading(done: 241_000_000, total: 632_000_000) }
+        main("main-downloading-ru", lang: .ru) { s in s.modelStatus = .downloading(done: 241_000_000, total: 632_000_000) }
+        main("main-offline") { s in s.modelStatus = .offline }
+        main("main-offline-ru", lang: .ru) { s in s.modelStatus = .offline }
         main("main-failed") { s in s.modelStatus = .failed("Model files are damaged. Delete the models folder and restart.") }
         main("main-settings", tab: .settings, retention: .twoDays, height: 1100, withRecents(.en, many: true))
         main("main-settings-empty", tab: .settings)

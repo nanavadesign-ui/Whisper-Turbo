@@ -91,6 +91,12 @@ The `WHISPERTURBO_HOME` environment variable overrides the folder (handy for tes
 | Live draft while recording | yes | not yet |
 | Menu bar / tray | menu bar | notification area |
 
+## Downloads without a connection
+
+The model download resumes from the part already received. If the connection drops, the window says "No internet connection" and the
+download continues by itself when Windows reports that the network is back (`NetworkChange`), or on "Try again". A server error (for
+example a 503) is told apart from a lost connection and shown as it is.
+
 ## What is not verified
 
 The `Platform/Windows` layer (key capture, WASAPI, clipboard, `SendInput`) is written from the Win32 and NAudio documentation. It is exercised

@@ -276,9 +276,34 @@ public sealed class StorageTests : IDisposable
         });
         var downloader = new ModelDownloader(new HttpClient(handler));
 
-        await Assert.ThrowsAsync<IOException>(() =>
+        await Assert.ThrowsAsync<IncompleteDownloadException>(() =>
             downloader.DownloadAsync(model, null, default, "https://example.test/t.bin", _dir));
         Assert.False(File.Exists(Path.Combine(_dir, "t.bin")));
+    }
+
+    [Fact]
+    public void ALostConnectionIsToldApartFromOtherFailures()
+    {
+        var socket = new System.Net.Sockets.SocketException(11001);
+        Assert.True(DownloadFailure.IsNetwork(new HttpRequestException("No such host is known", socket)));
+        Assert.True(DownloadFailure.IsNetwork(new HttpRequestException("An error occurred while sending the request")));
+        Assert.True(DownloadFailure.IsNetwork(new IncompleteDownloadException()));
+
+        Assert.False(DownloadFailure.IsNetwork(new HttpRequestException("Response status code does not indicate success: 503", null, System.Net.HttpStatusCode.ServiceUnavailable)));
+        Assert.False(DownloadFailure.IsNetwork(new IOException("There is not enough space on the disk.")));
+        Assert.False(DownloadFailure.IsNetwork(new UnauthorizedAccessException("Access to the path is denied.")));
+    }
+
+    [Fact]
+    public void TheDownloadMessageIsPlainInBothLanguages()
+    {
+        var offline = new IncompleteDownloadException();
+        foreach (var russian in new[] { false, true })
+        {
+            var texts = Strings.For(new AppSettings { UiLanguage = russian ? "ru" : "en" });
+            Assert.Equal(texts.DownloadOffline, DownloadFailure.Describe(offline, texts));
+            Assert.Equal("disk is full", DownloadFailure.Describe(new IOException("disk is full"), texts));
+        }
     }
 
     private sealed class FakeHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler

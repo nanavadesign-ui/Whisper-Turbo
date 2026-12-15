@@ -57,9 +57,8 @@ static void Render(string output, string home, string lang)
         ("05-model-failed", true, 0, 760, h =>
         {
             h.DownloadPhase = DownloadPhase.Failed;
-            h.DownloadError = ru
-                ? "Не удалось соединиться с сервером. Проверьте подключение к интернету."
-                : "Could not reach the server. Check your internet connection.";
+            h.DownloadError = h.L.DownloadOffline;
+            h.DownloadOffline = true;
         }),
         ("06-recording-dark", true, 0, 760, h =>
         {

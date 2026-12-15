@@ -96,6 +96,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             TextInserter.insert(self.appState.l10n.testInsertSample, mode: Settings.insertMode)
         }
         appState.onRestart = { [weak self] in self?.relaunch() }
+        appState.onRetryModel = { [transcriber] in
+            Task.detached(priority: .userInitiated) { await transcriber.prepare() }
+        }
         appState.onQuit = { NSApp.terminate(nil) }
         appState.onGoToBackground = { [weak self] in self?.goToBackground() }
         appState.onCopyText = { text in
@@ -398,6 +401,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func beginRecording(mode: RecordingMode) {
         guard phase == .idle else { return }
 
+        // Nothing could be recognised without the model: say so at once instead of letting the user speak into the void,
+        // and take the key press as a request to try again.
+        if transcriber.status == .offline {
+            hud.show(.warning(appState.l10n.hudModelOffline), autoHideAfter: 3)
+            appState.onRetryModel()
+            return
+        }
+
         guard AudioRecorder.hasPermission else {
             log("no microphone access")
             Task {
@@ -520,6 +531,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if !transcriber.isReady {
                     hud.show(.message(appState.l10n.hudLoadingModel))
                     await transcriber.prepare()
+                }
+                guard transcriber.isReady else {
+                    // Say what is wrong instead of a vague failure (and do not start a second load that would fail the same way).
+                    let offline = transcriber.status == .offline
+                    log("dictation dropped: the model is not available\(offline ? " (no network)" : "")")
+                    hud.show(.warning(offline ? appState.l10n.hudModelOffline : appState.l10n.hudTranscriptionFailed), autoHideAfter: 3)
+                    phase = .idle
+                    appState.phase = .idle
+                    refreshStatusItem()
+                    return
                 }
 
                 let started = Date()

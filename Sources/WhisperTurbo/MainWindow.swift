@@ -420,9 +420,25 @@ struct MainWindowView: View {
                         .lineLimit(2)
                         .multilineTextAlignment(.center)
                 }
-                Button(l10n.toolRestartButton) { state.onRestart() }
+                Button(l10n.retryButton) { state.onRetryModel() }
                     .buttonStyle(BrandSecondaryButtonStyle(compact: true))
             }
+        } else if state.modelStatus == .offline {
+            VStack(spacing: BrandSpace.s) {
+                VStack(spacing: 2) {
+                    Text(l10n.stageOfflineTitle)
+                        .font(.brandBodyMedium)
+                    Text(l10n.stageOfflineHint)
+                        .font(.brandSecondary)
+                        .foregroundStyle(Color.secondary)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Button(l10n.retryButton) { state.onRetryModel() }
+                    .buttonStyle(BrandSecondaryButtonStyle(compact: true))
+            }
+        } else if case .downloading(let done, let total) = state.modelStatus {
+            ModelDownloadCaption(done: done, total: total, l10n: l10n)
         } else if state.modelStatus != .ready {
             ModelLoadingCaption(startedAt: state.modelLoadStartedAt, l10n: l10n)
         } else {

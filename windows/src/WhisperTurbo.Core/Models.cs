@@ -118,7 +118,7 @@ public sealed class ModelDownloader
         }
 
         if (new FileInfo(part).Length < model.SizeBytes * 0.99)
-            throw new IOException("The model file was not downloaded completely. Please try again.");
+            throw new IncompleteDownloadException();
 
         File.Move(part, target, overwrite: true);
         return target;

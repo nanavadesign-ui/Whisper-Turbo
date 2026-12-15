@@ -48,6 +48,7 @@ struct L10n {
     var statusLoading: String { t("Loading…", "Загрузка…") }
     var statusPermissions: String { t("Permissions required", "Требуются доступы") }
     var statusError: String { t("Error", "Ошибка") }
+    var statusOffline: String { t("No internet", "Нет интернета") }
     var statusNotLoaded: String { t("Not loaded", "Не загружена") }
     var statusTooltipPermissions: String { t("Whisper Turbo — Permissions required", "Whisper Turbo — нужны доступы") }
 
@@ -56,6 +57,9 @@ struct L10n {
         case .unloaded: return statusNotLoaded
         case .loading: return t("Loading model…", "Загрузка модели…")
         case .ready: return statusReady
+        case .downloading(let done, let total):
+            return t("Downloading the model… \(Self.percent(done, total))%", "Скачиваю модель… \(Self.percent(done, total))%")
+        case .offline: return t("No internet — the model is not downloaded yet", "Нет интернета — модель ещё не скачана")
         case .failed(let message): return t("Error: \(message)", "Ошибка: \(message)")
         }
     }
@@ -224,6 +228,26 @@ struct L10n {
           "Первый запуск после обновления дольше, до нескольких минут. Это один раз. Говорить уже можно.")
     }
     var stageFailedTitle: String { t("Couldn't load the model", "Не удалось загрузить модель") }
+    var stageDownloadingTitle: String { t("Downloading the model", "Скачиваю модель") }
+    var stageDownloadingHint: String {
+        t("One time only. Afterwards Whisper Turbo works fully offline. Then it prepares the model for your Mac, which takes a few minutes once.",
+          "Только один раз. Дальше Whisper Turbo работает без интернета. После загрузки модель настраивается под ваш Mac, это несколько минут один раз.")
+    }
+    func downloadAmount(_ done: Int64, _ total: Int64) -> String {
+        let mb = { (bytes: Int64) in Int((Double(bytes) / 1_000_000).rounded()) }
+        return t("\(mb(done)) of \(mb(total)) MB", "\(mb(done)) из \(mb(total)) МБ")
+    }
+    func statusDownloading(_ percent: Int) -> String { t("Downloading \(percent)%", "Скачиваю \(percent)%") }
+    static func percent(_ done: Int64, _ total: Int64) -> Int {
+        total > 0 ? min(100, max(0, Int((Double(done) / Double(total) * 100).rounded(.down)))) : 0
+    }
+    var stageOfflineTitle: String { t("No internet connection", "Нет подключения к интернету") }
+    var stageOfflineHint: String {
+        t("The model (about 630 MB) is downloaded once, then Whisper Turbo works fully offline. It continues by itself when you are back online.",
+          "Модель (около 630 МБ) скачивается один раз, потом Whisper Turbo работает без интернета. Загрузка продолжится сама, когда сеть появится.")
+    }
+    var retryButton: String { t("Try again", "Повторить") }
+    var hudModelOffline: String { t("No internet — the model isn't downloaded yet", "Нет интернета — модель ещё не скачана") }
     var cancelButton: String { t("Cancel", "Отмена") }
     var copyHelp: String { t("Copy to clipboard", "Скопировать в буфер обмена") }
 
